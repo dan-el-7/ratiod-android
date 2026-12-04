@@ -52,7 +52,17 @@ object AppUpdater {
     private const val AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
     private lateinit var app: Context
-    private val client = OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+    /** Every hop, redirects included, must stay on GitHub (or the announcements API) over HTTPS. */
+    private fun isAllowedHost(url: okhttp3.HttpUrl): Boolean {
+        val h = url.host
+        return url.isHttps && (h == "github.com" || h == "api.github.com" || h.endsWith(".githubusercontent.com") || h == "api.getratiod.lol")
+    }
+    private val client = OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
+        .addNetworkInterceptor { chain ->
+            val url = chain.request().url
+            if (!isAllowedHost(url)) throw java.io.IOException("Blocked request to an unexpected host")
+            chain.proceed(chain.request())
+        }.build()
 
     /** download progress 0..100, or -1 when idle */
     private val _progress = MutableStateFlow(-1)
@@ -146,8 +156,10 @@ object AppUpdater {
         return rPre < 0 && lPre >= 0
     }
 
-    private fun stagedApk(): File = File(app.externalCacheDir ?: app.cacheDir, "ratiod-update.apk")
-    private fun stagedTagFile(): File = File(app.externalCacheDir ?: app.cacheDir, "ratiod-update.tag")
+    /** App-private cache only: external cache is writable by other apps on older Android. */
+    private fun updatesDir(): File = File(app.cacheDir, "updates").also { it.mkdirs() }
+    private fun stagedApk(): File = File(updatesDir(), "ratiod-update.apk")
+    private fun stagedTagFile(): File = File(updatesDir(), "ratiod-update.tag")
 
     /** True if the staged APK is for [tag] and still passes verification. */
     fun isStaged(tag: String): Boolean {
@@ -207,10 +219,12 @@ object AppUpdater {
         val archive = pm.getPackageArchiveInfo(file.absolutePath, flags) ?: return "The downloaded file is not a valid APK."
         if (archive.packageName != app.packageName) return "The downloaded APK is for a different app."
         if (versionCodeOf(archive) <= currentVersionCode) return "The downloaded APK is not newer than this version."
-        val installed = runCatching { pm.getPackageInfo(app.packageName, flags) }.getOrNull() ?: return null
+        // fail closed: no installed info or no signatures to compare means no install
+        val installed = runCatching { pm.getPackageInfo(app.packageName, flags) }.getOrNull() ?: return "Could not verify the update's signature."
         val a = signaturesOf(archive)
         val b = signaturesOf(installed)
-        if (a.isNotEmpty() && b.isNotEmpty() && a != b) return "The update is signed with a different key and can't replace this install."
+        if (a.isEmpty() || b.isEmpty()) return "Could not verify the update's signature."
+        if (a != b) return "The update is signed with a different key and can't replace this install."
         return null
     }
 
@@ -235,6 +249,8 @@ object AppUpdater {
         if (!canRequestPackageInstalls()) throw BackendException("Allow Ratio'd to install apps in Android settings, then tap Install again.")
         val apk = stagedApk()
         if (!apk.isFile || apk.length() == 0L) throw BackendException("The update has not finished downloading. Check again in a moment.")
+        // re-check right before handing it to the installer
+        verify(apk)?.let { apk.delete(); throw BackendException(it) }
         val uri = FileProvider.getUriForFile(context, "${app.packageName}.fileprovider", apk)
         context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))

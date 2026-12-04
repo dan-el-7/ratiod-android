@@ -561,7 +561,7 @@ private fun DevDrops() {
                     files.forEach { f ->
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.bg).border(1.dp, c.border, RoundedCornerShape(12.dp))
-                                .tap { f["url"].strOrNull?.let { runCatching { uri.openUri(it) } } }.padding(12.dp),
+                                .tap { f["url"].strOrNull?.takeIf { com.ratiod.portalprobe.ui.common.isSafeHttpsUrl(it) }?.let { runCatching { uri.openUri(it) } } }.padding(12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             LucideIcon(Lucide.Download, c.highlight, size = 14.dp)

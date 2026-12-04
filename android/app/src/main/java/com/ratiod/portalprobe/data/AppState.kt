@@ -336,7 +336,18 @@ object AppState {
         }
     }
 
+    private val BadCredentialTypes = setOf("INVALID_CREDENTIALS", "ACCOUNT_LOCKED")
+
+    /** Keep the username (to prefill) but drop a password the server rejected. */
+    private fun forgetPassword(key: String) {
+        val creds = Storage.loadDecrypted(key).obj ?: return
+        Storage.saveEncrypted(key, JsonObject(creds - "password"))
+    }
+
     fun logout() {
+        lastLogin = null
+        loginJob.value?.cancel()
+        loginJob.value = null
         Storage.flushAll()
         NativeBackend.clearSession()
         sessionNotificationsSent.clear()
@@ -378,7 +389,14 @@ object AppState {
                         data!!["cookies"]?.let { Storage.saveEncrypted("portal_cookies", it) }
                         return@async data
                     }
-                    if (res.status == 401 && portalCreds["password"].truthy) { portalAuthMode.value = "captcha_only"; portalAuthOpen.value = true }
+                    if (res.status == 401 && portalCreds["password"].truthy) {
+                        if (data["detail"]["type"].str in BadCredentialTypes) {
+                            // a changed or locked password: stop retrying it silently on every foreground
+                            forgetPassword("portal_credentials")
+                            portalAuthMode.value = "full"
+                        } else portalAuthMode.value = "captcha_only"
+                        portalAuthOpen.value = true
+                    }
                     reportError(data["detail"].takeIf { it is JsonPrimitive }.strOrNull ?: "student portal didn't sync")
                     null
                 } catch (e: Exception) {
@@ -393,6 +411,7 @@ object AppState {
                 if (!needsCourses) return@async null
                 try {
                     val res = NativeBackend.fetch("/refresh", jsonOf("username" to academiaCreds["username"], "password" to academiaCreds["password"]), 60_000)
+                    if (res.status == 401 && res.body["detail"]["type"].str in BadCredentialTypes) forgetPassword("ratio_credentials")
                     res.body.obj?.takeIf { res.ok && it["success"].truthy && it["courses"].keyCount() > 0 }
                 } catch (_: Exception) { null }
             }

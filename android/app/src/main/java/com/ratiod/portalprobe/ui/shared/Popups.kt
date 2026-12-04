@@ -143,7 +143,7 @@ fun AnnouncementToast(haze: HazeState) {
         if (Storage.get("ratio_last_announcement_id") == id) return@LaunchedEffect
         ann = Announcement(
             id, latest["text"].str ?: "", latest["image_url"].strOrNull?.takeIf { it.isNotEmpty() },
-            latest["files"].list.mapNotNull { f -> f["url"].strOrNull?.let { (f["name"].str ?: it) to it } },
+            latest["files"].list.mapNotNull { f -> f["url"].strOrNull?.takeIf { com.ratiod.portalprobe.ui.common.isSafeHttpsUrl(it) }?.let { (f["name"].str ?: it) to it } },
         )
         visible = true
     }

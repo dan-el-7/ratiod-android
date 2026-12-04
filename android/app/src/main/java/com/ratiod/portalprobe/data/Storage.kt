@@ -101,11 +101,20 @@ object Storage {
         val raw = secure.getString(key, null) ?: return null
         return try {
             val buf = Base64.decode(raw, Base64.NO_WRAP)
+            // too short to hold an IV + tag: corrupt, not decryptable by any key
+            if (buf.size < 12 + 16) { secure.edit().remove(key).apply(); return null }
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, buf.copyOfRange(0, 12)))
             parseJsonOrNull(String(cipher.doFinal(buf.copyOfRange(12, buf.size)), Charsets.UTF_8))
-        } catch (_: Exception) {
+        } catch (_: javax.crypto.AEADBadTagException) {
+            // authenticated decryption failed: the ciphertext (or its key) is gone for good
             secure.edit().remove(key).apply()
+            null
+        } catch (_: IllegalArgumentException) {
+            secure.edit().remove(key).apply() // not valid base64
+            null
+        } catch (_: Exception) {
+            // transient Keystore trouble: keep the stored value and try again next time
             null
         }
     }

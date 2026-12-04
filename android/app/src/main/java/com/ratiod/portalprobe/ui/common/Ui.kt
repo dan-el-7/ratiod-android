@@ -194,3 +194,12 @@ fun rememberPulse(running: Boolean = true): Float {
     val a by t.animateFloat(1f, 0.5f, infiniteRepeatable(tween(1000, easing = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)), RepeatMode.Reverse), label = "pulse")
     return a
 }
+
+/** Remote links (announcement files) open only as plain https URLs: no intent://, content://, file:// or custom schemes. */
+fun isSafeHttpsUrl(url: String?): Boolean {
+    val u = url?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+    return runCatching {
+        val p = java.net.URI(u)
+        p.scheme.equals("https", ignoreCase = true) && !p.host.isNullOrEmpty() && p.userInfo == null
+    }.getOrDefault(false)
+}
