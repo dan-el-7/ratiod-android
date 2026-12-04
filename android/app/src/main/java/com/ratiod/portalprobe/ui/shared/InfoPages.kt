@@ -135,17 +135,17 @@ private fun CourseCard(course: JsonObject, modifier: Modifier) {
     val c = R8.colors
     val shape = RoundedCornerShape(32.dp)
     Column(modifier.fillMaxWidth().heightIn(min = 170.dp).clip(shape).background(c.surface).border(1.dp, c.border, shape)
-        .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 24.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(start = 28.dp, end = 28.dp, top = 20.dp, bottom = 20.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Txt(course["code"].str ?: "", 10f, c.text, Modifier.weight(1f), weight = FontWeight.Black, tracking = 0.2f, case = Case.Upper)
             Box(Modifier.height(24.dp).clip(CircleShape).background(c.text10).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 Txt(course["raw_type"].str ?: course["type"].str ?: "", 9f, c.muted, weight = FontWeight.Bold, tracking = 0.1f, leading = 1f, case = Case.Upper, softWrap = false)
             }
         }
-        Txt((course["name"].str ?: "").lowercase(), 24f, c.text, Modifier.weight(1f, fill = false).padding(bottom = 12.dp), weight = FontWeight.Black, role = FontRole.Heading,
+        Txt((course["name"].str ?: "").lowercase(), 24f, c.text, weight = FontWeight.Black, role = FontRole.Heading,
             tracking = -0.05f, leading = 1.05f, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Box(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth().padding(top = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(32.dp).clip(RoundedCornerShape(12.dp)).background(c.bg).border(1.dp, c.border, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                     LucideIcon(Lucide.MapPin, c.text, size = 14.dp)
