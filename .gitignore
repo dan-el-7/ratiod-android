@@ -39,3 +39,6 @@ native/tinyocr/model/*.pth
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# TypeScript build cache
+*.tsbuildinfo
