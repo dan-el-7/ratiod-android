@@ -166,8 +166,13 @@ private fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> U
     ) {
         Haptics.light()
         scope.launch {
-            if (progress.value < 0.05f) progress.animateTo(1f, tween(220, easing = EaseOut))
-            leave.animateTo(1f, tween(160, easing = EaseOut))
+            // ColorOS sends no swipe progress, so the preview plays on release: the page
+            // shrinks toward the swipe edge and, overlapping, slides off over the dashboard
+            if (progress.value < 0.05f) {
+                launch { progress.animateTo(1f, tween(260, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+                kotlinx.coroutines.delay(110)
+            }
+            leave.animateTo(1f, tween(200, easing = androidx.compose.animation.core.FastOutSlowInEasing))
             go(Tab.Home)
         }
     }
