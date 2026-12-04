@@ -12,6 +12,10 @@ import com.ratiod.portalprobe.logic.isMeaningfulAcademiaName
 import com.ratiod.portalprobe.ui.theme.migrateTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import com.ratiod.portalprobe.logic.today
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +51,8 @@ class LoginError(
  */
 object AppState {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val reminderDispatcher = Dispatchers.Default.limitedParallelism(1)
     private lateinit var app: Context
 
     val userData = MutableStateFlow<JsonObject?>(null)
@@ -136,12 +142,19 @@ object AppState {
                     profileSeed.value = s
                     Storage.set("ratio_profile_seed", s)
                 }
-                Notifications.scheduleClassReminders(d?.get("schedule"))
+            }
+        }
+        // Rescheduling is dozens of AlarmManager IPCs: run it off the main thread, one at a time,
+        // and only when the schedule or the date changed (a sync usually only touches attendance).
+        scope.launch {
+            userData.map { it?.get("schedule") to today() }.distinctUntilChanged().collect { (schedule, _) ->
+                withContext(reminderDispatcher) { Notifications.scheduleClassReminders(schedule) }
             }
         }
         scope.launch {
             Storage.changes.collect { k ->
-                if (k == "ratio_notifications_changed" || k == CustomClassesEvent) Notifications.scheduleClassReminders(userData.value?.get("schedule"))
+                if (k == "ratio_notifications_changed" || k == CustomClassesEvent)
+                    withContext(reminderDispatcher) { Notifications.scheduleClassReminders(userData.value?.get("schedule")) }
             }
         }
         scope.launch { latestDiff.collect { it?.let(::notifyDiff) } }
@@ -370,9 +383,10 @@ object AppState {
         backendErrorMsg.value = null
         fun reportError(msg: String) { isBackendError.value = true; backendErrorMsg.value = msg }
         try {
-            val portalCookies = Storage.loadDecrypted("portal_cookies")
-            val portalCreds = Storage.loadDecrypted("portal_credentials")
-            val academiaCreds = Storage.loadDecrypted("ratio_credentials")
+            // keystore decrypts, the merge and the save stay off the main thread
+            val (portalCookies, portalCreds, academiaCreds) = withContext(Dispatchers.IO) {
+                Triple(Storage.loadDecrypted("portal_cookies"), Storage.loadDecrypted("portal_credentials"), Storage.loadDecrypted("ratio_credentials"))
+            }
             val hasPortal = portalCookies.truthy || portalCreds["password"].truthy
             val hasCourses = existing["courses"].keyCount() > 0
             val needsCourses = !hasCourses && academiaCreds["username"].truthy && academiaCreds["password"].truthy
@@ -386,7 +400,7 @@ object AppState {
                         "username" to portalCreds["username"], "password" to portalCreds["password"]), 60_000)
                     val data = res.body.obj
                     if (res.ok && data["success"].truthy && data["attendance"].arrLen() > 0) {
-                        data!!["cookies"]?.let { Storage.saveEncrypted("portal_cookies", it) }
+                        data!!["cookies"]?.let { withContext(Dispatchers.IO) { Storage.saveEncrypted("portal_cookies", it) } }
                         return@async data
                     }
                     if (res.status == 401 && portalCreds["password"].truthy) {
@@ -419,42 +433,44 @@ object AppState {
             val academia = academiaJob.await()
             if (portal == null && academia == null) return existing
 
-            val m = LinkedHashMap<String, JsonElement>(existing)
-            if (portal != null) {
-                m["attendance"] = portal["attendance"]!!
-                m["isPortal"] = JsonPrimitive(true)
-                for (k in listOf("monthly", "marks")) {
-                    val v = portal[k]
-                    if (v != null && (v !is JsonArray || v.isNotEmpty())) m[k] = v
+            return withContext(Dispatchers.Default) {
+                val m = LinkedHashMap<String, JsonElement>(existing)
+                if (portal != null) {
+                    m["attendance"] = portal["attendance"]!!
+                    m["isPortal"] = JsonPrimitive(true)
+                    for (k in listOf("monthly", "marks")) {
+                        val v = portal[k]
+                        if (v != null && (v !is JsonArray || v.isNotEmpty())) m[k] = v
+                    }
                 }
+                academia?.get("courses")?.takeIf { it.keyCount() > 0 }?.let { m["courses"] = it }
+                setSessionCookie()
+                var merged = JsonObject(m)
+                val hasOld = existing["attendance"].arrLen() > 0 || existing["marks"].arrLen() > 0
+                val diff = if (hasOld) compareData(existing, merged) else null
+                if (diff != null) {
+                    latestDiff.value = diff
+                    val ts = System.currentTimeMillis()
+                    val updated = cleanup(listOf(UpdateHistoryItem("update-$ts", ts, diff)) + updateHistory.value)
+                    updateHistory.value = updated
+                    Storage.setJson("ratio_update_history", historyJson(updated))
+                    val changed = (diff.attendanceChanges.map { it.course } + diff.newMarks.map { it.course }).toSet()
+                    val now = JsonPrimitive(System.currentTimeMillis())
+                    merged = merged.with(
+                        "attendance" to JsonArray(merged["attendance"].list.map { a ->
+                            val key = a["title"].strOrNull ?: a["course"].strOrNull ?: a["code"].strOrNull
+                            a.obj!!.with("updatedAt" to if (key in changed) now else (a["updatedAt"] ?: JsonPrimitive(0)))
+                        }),
+                        "marks" to JsonArray(merged["marks"].list.map { mk ->
+                            val key = mk["courseTitle"].strOrNull ?: mk["courseCode"].strOrNull
+                            mk.obj!!.with("updatedAt" to if (key in changed) now else (mk["updatedAt"] ?: JsonPrimitive(0)))
+                        }),
+                    )
+                }
+                userData.value = merged
+                Storage.setJson("ratio_data", merged)
+                merged
             }
-            academia?.get("courses")?.takeIf { it.keyCount() > 0 }?.let { m["courses"] = it }
-            setSessionCookie()
-            var merged = JsonObject(m)
-            val hasOld = existing["attendance"].arrLen() > 0 || existing["marks"].arrLen() > 0
-            val diff = if (hasOld) compareData(existing, merged) else null
-            if (diff != null) {
-                latestDiff.value = diff
-                val ts = System.currentTimeMillis()
-                val updated = cleanup(listOf(UpdateHistoryItem("update-$ts", ts, diff)) + updateHistory.value)
-                updateHistory.value = updated
-                Storage.setJson("ratio_update_history", historyJson(updated))
-                val changed = (diff.attendanceChanges.map { it.course } + diff.newMarks.map { it.course }).toSet()
-                val now = JsonPrimitive(System.currentTimeMillis())
-                merged = merged.with(
-                    "attendance" to JsonArray(merged["attendance"].list.map { a ->
-                        val key = a["title"].strOrNull ?: a["course"].strOrNull ?: a["code"].strOrNull
-                        a.obj!!.with("updatedAt" to if (key in changed) now else (a["updatedAt"] ?: JsonPrimitive(0)))
-                    }),
-                    "marks" to JsonArray(merged["marks"].list.map { mk ->
-                        val key = mk["courseTitle"].strOrNull ?: mk["courseCode"].strOrNull
-                        mk.obj!!.with("updatedAt" to if (key in changed) now else (mk["updatedAt"] ?: JsonPrimitive(0)))
-                    }),
-                )
-            }
-            userData.value = merged
-            Storage.setJson("ratio_data", merged)
-            return merged
         } finally {
             isUpdating.value = false
             updateInProgress = false
@@ -464,11 +480,13 @@ object AppState {
 
     /** visibilitychange → visible: re-sync when the portal is linked. */
     fun onForeground() {
-        val saved = Storage.getJson("ratio_data").obj ?: return
+        // the in-memory copy is what was last saved; re-parsing it on every foreground was main-thread work
+        val saved = userData.value ?: return
         scope.launch {
-            val cookies = Storage.loadDecrypted("portal_cookies")
-            val creds = Storage.loadDecrypted("portal_credentials")
-            if (cookies.truthy || creds["password"].truthy) refreshData(saved)
+            val linked = withContext(Dispatchers.IO) {
+                Storage.loadDecrypted("portal_cookies").truthy || Storage.loadDecrypted("portal_credentials")["password"].truthy
+            }
+            if (linked) refreshData(saved)
         }
     }
 
