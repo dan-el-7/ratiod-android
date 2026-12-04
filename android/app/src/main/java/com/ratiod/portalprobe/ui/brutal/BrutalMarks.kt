@@ -261,6 +261,8 @@ fun BrutalMarks(data: JsonObject?) {
                         .onGloballyPositioned { itemY[s.id] = it.positionInParent().y.toInt() }
                         .graphicsLayer {
                             alpha = a
+                            // fade without an offscreen buffer, which would clip the selected card's shadow into a square
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                             if (!isSel && android.os.Build.VERSION.SDK_INT >= 31) renderEffect = android.graphics.RenderEffect
                                 .createColorFilterEffect(android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }))
                                 .asComposeRenderEffect()

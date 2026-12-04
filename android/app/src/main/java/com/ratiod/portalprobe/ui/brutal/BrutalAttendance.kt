@@ -327,6 +327,8 @@ fun BrutalAttendance(data: JsonObject?) {
                         .onGloballyPositioned { itemY[r.s.id] = it.positionInParent().y.toInt() }
                         .graphicsLayer {
                             alpha = a
+                            // fade without an offscreen buffer, which would clip the selected card's shadow into a square
+                            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                             // CSS grayscale on the whole card (API 31+; older devices just dim)
                             if (gray && android.os.Build.VERSION.SDK_INT >= 31) renderEffect = android.graphics.RenderEffect
                                 .createColorFilterEffect(android.graphics.ColorMatrixColorFilter(android.graphics.ColorMatrix().apply { setSaturation(0f) }))
