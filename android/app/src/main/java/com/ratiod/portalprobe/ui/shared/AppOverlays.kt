@@ -93,6 +93,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppOverlays(haze: HazeState) {
     val offline by AppState.isOffline.collectAsState()
+    AnnouncementToast(haze)
     SyncStatusSheet(haze)
     WelcomeOverlay()
     StatusPills(haze, offline)

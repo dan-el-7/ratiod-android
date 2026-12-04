@@ -137,6 +137,8 @@ private fun AppLayout() {
                 if (ui == UiStyle.Brutalist) MinimalShell(tab, { tab = it }, swipeDisabled) // brutalist shell lands with its screens
                 else MinimalShell(tab, { tab = it }, swipeDisabled)
             }
+            com.ratiod.portalprobe.ui.shared.FeedbackPopup(appHaze)
+            com.ratiod.portalprobe.ui.shared.CommunityPopup(appHaze)
             com.ratiod.portalprobe.ui.shared.SettingsPage(settingsOpen) { settingsOpen = false }
             val historyOpen by com.ratiod.portalprobe.data.AppState.isUpdateHistoryOpen.collectAsState()
             com.ratiod.portalprobe.ui.shared.UpdateHistory(historyOpen) { com.ratiod.portalprobe.data.AppState.isUpdateHistoryOpen.value = false }
