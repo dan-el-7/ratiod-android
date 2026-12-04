@@ -29,6 +29,9 @@ import java.io.File
 object LegacyMigration {
     private const val TAG = "LegacyMigration"
     private const val DONE_KEY = "ratiod_native_migrated"
+    private const val ATTEMPTS_KEY = "ratiod_native_migration_attempts"
+    /** A read that keeps failing (timeout, WebView error) is retried on this many launches before giving up. */
+    private const val MAX_ATTEMPTS = 3
     private const val ORIGIN = "https://localhost"
     private val SECRET_KEYS = listOf("ratio_credentials", "academia_cookies", "portal_cookies", "portal_credentials")
 
@@ -36,7 +39,7 @@ object LegacyMigration {
         Storage.get(DONE_KEY) == null && File(context.applicationInfo.dataDir, "app_webview").isDirectory
 
     /**
-     * Once migration has run, the old WebView's data (localStorage, IndexedDB with the
+     * Once migration has finished (the data was read, or every attempt failed), the old WebView's data (localStorage, IndexedDB with the
      * old encryption key, cookies, caches) is dead weight. Must run before anything in
      * this process creates a WebView, so call it first thing at launch.
      */
@@ -96,7 +99,11 @@ object LegacyMigration {
         fun finish(imported: Boolean, readOk: Boolean = false) {
             if (finished) return
             finished = true
-            Storage.set(DONE_KEY, "1")
+            // Only a successful read ends the migration. A failed one leaves the old data in place
+            // and tries again next launch; marking it done would let cleanupIfDone delete it unread.
+            val attempts = (Storage.get(ATTEMPTS_KEY)?.toIntOrNull() ?: 0) + 1
+            if (readOk || attempts >= MAX_ATTEMPTS) { Storage.set(DONE_KEY, "1"); Storage.remove(ATTEMPTS_KEY) }
+            else Storage.set(ATTEMPTS_KEY, attempts.toString())
             main.post {
                 web?.destroy(); web = null
                 // only wipe once the dump was read and imported: secrets can't be decrypted afterwards

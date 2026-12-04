@@ -1,6 +1,6 @@
 package com.ratiod.portalprobe.ui.icons
 
-// Generated from lucide-react v0.475.0 (ISC license) by scripts/gen-lucide-icons.mjs.
+// Generated from lucide-react v0.475.0 (ISC license) by tools/gen-lucide-icons.mjs.
 // Each icon is a list of SVG path strings in a 24x24 viewBox, stroked by LucideIcon.
 
 object Lucide {

@@ -12,7 +12,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** One row of src/data/calendar_data.json. */
+/** One row of assets/calendar_data.json. */
 data class CalEvent(
     val date: LocalDate,
     val rawDate: String,
