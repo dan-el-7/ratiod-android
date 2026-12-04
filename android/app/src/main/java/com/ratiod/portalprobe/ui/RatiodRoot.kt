@@ -1,6 +1,10 @@
 package com.ratiod.portalprobe.ui
 
 import androidx.activity.compose.PredictiveBackHandler
+import com.ratiod.portalprobe.ui.common.LocalSkipEntrance
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -141,15 +145,20 @@ private fun AppLayout() {
 }
 
 /**
- * Predictive back from any tab to home: the dashboard is composed underneath and
- * the current page shrinks/slides with the gesture, then commits on release.
+ * Predictive back from any tab to home: the dashboard is composed underneath (already
+ * settled, no entrance) and the current page shrinks/slides with the gesture. On release
+ * the page fades off and the same dashboard composition becomes the live one, so nothing
+ * remounts or replays.
  */
 @Composable
 private fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> Unit) {
     val progress = remember { Animatable(0f) }
+    val leave = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var edgeLeft by remember { mutableStateOf(true) }
+    val bg = R8.colors.bg
 
+    LaunchedEffect(tab) { progress.snapTo(0f); leave.snapTo(0f) }
     PredictiveBackHandler(enabled = tab != Tab.Home) { events ->
         try {
             events.collect { e ->
@@ -157,9 +166,8 @@ private fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> U
                 progress.snapTo(e.progress)
             }
             Haptics.light()
-            progress.animateTo(1f, tween(180))
+            leave.animateTo(1f, tween(160, easing = EaseOut))
             go(Tab.Home)
-            progress.snapTo(0f)
         } catch (e: CancellationException) {
             scope.launch { progress.animateTo(0f, tween(200)) }
             throw e
@@ -168,20 +176,36 @@ private fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> U
 
     Box(Modifier.fillMaxSize()) {
         val p = progress.value
-        if (p > 0f && tab != Tab.Home) Box(Modifier.fillMaxSize()) { content(Tab.Home) }
-        Box(
-            Modifier.fillMaxSize()
-                .graphicsLayer {
-                    if (p > 0f) {
-                        val s = 1f - 0.1f * p
-                        scaleX = s; scaleY = s
-                        translationX = (if (edgeLeft) 1 else -1) * size.width * 0.08f * p
-                        alpha = 1f - 0.35f * p
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape((28 * p).dp)
-                        clip = true
+        if (tab == Tab.Home || p > 0f) key(Tab.Home) {
+            CompositionLocalProvider(LocalSkipEntrance provides (tab != Tab.Home)) {
+                Box(
+                    Modifier.fillMaxSize().graphicsLayer {
+                        // the destination eases up from slightly behind, like system back-to-home
+                        if (tab != Tab.Home) {
+                            val s = 0.94f + 0.06f * maxOf(p, leave.value)
+                            scaleX = s; scaleY = s
+                        }
+                    },
+                ) { content(Tab.Home) }
+            }
+        }
+        if (tab != Tab.Home) key(tab) {
+            Box(
+                Modifier.fillMaxSize()
+                    .graphicsLayer {
+                        if (p > 0f) {
+                            val s = 1f - 0.1f * p
+                            scaleX = s; scaleY = s
+                            translationX = (if (edgeLeft) 1 else -1) * size.width * (0.08f * p + 0.12f * leave.value)
+                            alpha = 1f - leave.value
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape((28 * p).dp)
+                            clip = true
+                        }
                     }
-                },
-        ) { content(tab) }
+                    // opaque card so the dashboard doesn't show through the page's content
+                    .then(if (p > 0f) Modifier.background(bg) else Modifier),
+            ) { content(tab) }
+        }
     }
 }
 

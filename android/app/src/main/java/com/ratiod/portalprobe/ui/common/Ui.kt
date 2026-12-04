@@ -136,6 +136,9 @@ fun Modifier.dashedBorder(width: Dp, color: Color, radius: Dp, dash: Dp, gap: Dp
     )
 }
 
+/** True while a page is composed underneath a back gesture: entrances start settled. */
+val LocalSkipEntrance = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /**
  * framer-motion variant entrance: opacity 0→1 and y [yFrom]→0 after [delayMs].
  * y and opacity can use different timings, like the dashboard's delayedItemVariants.
@@ -152,11 +155,14 @@ fun Modifier.entrance(
     xFrom: Float = 0f,
     key: Any? = Unit,
 ): Modifier = composed {
-    val y = remember(key) { Animatable(yFrom) }
-    val x = remember(key) { Animatable(xFrom) }
-    val a = remember(key) { Animatable(0f) }
-    val sc = remember(key) { Animatable(scaleFrom) }
+    // composed as a back-gesture preview: show the settled page, no entrance
+    val skip = LocalSkipEntrance.current
+    val y = remember(key) { Animatable(if (skip) 0f else yFrom) }
+    val x = remember(key) { Animatable(if (skip) 0f else xFrom) }
+    val a = remember(key) { Animatable(if (skip) 1f else 0f) }
+    val sc = remember(key) { Animatable(if (skip) 1f else scaleFrom) }
     LaunchedEffect(key) {
+        if (skip) return@LaunchedEffect
         delay(delayMs.toLong())
         launch { y.animateTo(0f, tween(yDurationMs, easing = yEasing)) }
         launch { x.animateTo(0f, tween(yDurationMs, easing = yEasing)) }
