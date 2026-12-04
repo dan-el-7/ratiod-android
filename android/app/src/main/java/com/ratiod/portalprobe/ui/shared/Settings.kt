@@ -478,7 +478,8 @@ private fun ColumnScope.ThemeList(current: String, onPicked: () -> Unit) {
         selected = t.id
         val style = if (t.id == ColorTheme.Brutalist) UiStyle.Brutalist else UiStyle.Minimalist
         onPicked()
-        scope.launch { delay(400); AppState.setTheme(buildTheme(style, t.id)) }
+        // the sheet closes now and takes this composable's scope with it, so apply from the app scope
+        AppState.setThemeLater(buildTheme(style, t.id), 400)
     }
     Column(Modifier.padding(bottom = 56.dp), verticalArrangement = Arrangement.spacedBy(40.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

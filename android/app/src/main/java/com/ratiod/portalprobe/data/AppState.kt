@@ -149,6 +149,11 @@ object AppState {
 
     private const val CustomClassesEvent = "custom_classes_updated"
 
+    /** Apply a theme after [delayMs], outliving whatever UI asked for it (a sheet that is closing). */
+    fun setThemeLater(full: String, delayMs: Long) {
+        scope.launch { kotlinx.coroutines.delay(delayMs); setTheme(full) }
+    }
+
     fun setTheme(full: String) {
         val m = migrateTheme(full)
         theme.value = m

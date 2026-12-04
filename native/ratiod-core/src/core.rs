@@ -211,7 +211,7 @@ impl Core {
                 Service::Academia => self.academia.profile(),
             });
             let m = scope.spawn(|| match service {
-                Service::Portal => self.portal.marks(),
+                Service::Portal => self.portal.marks_with(Some(&attendance)),
                 Service::Academia => self.academia.marks(),
             });
             let t = scope.spawn(|| match service {

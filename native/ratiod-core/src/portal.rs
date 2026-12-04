@@ -78,10 +78,16 @@ impl Portal {
         crate::portal_parsers::timetable(page.authenticated()?)
     }
     pub fn marks(&self) -> Result<Vec<crate::models::Marks>> {
+        self.marks_with(None)
+    }
+    /// [`marks`] reusing an attendance snapshot the caller already fetched, which saves a
+    /// sequential round trip at the end of the slowest refresh branch.
+    pub fn marks_with(&self, known: Option<&AttendanceData>) -> Result<Vec<crate::models::Marks>> {
         let html = self.page("/students/report/studentInternalMarkDetails.jsp")?;
         let mut subjects = crate::portal_parsers::marks_main(&html)?;
-        // Bounded fan-out. Component request failures become a section failure.
-        for batch in subjects.chunks_mut(4) {
+        // Bounded fan-out (8 covers a normal semester in one round). Component request
+        // failures become a section failure.
+        for batch in subjects.chunks_mut(8) {
             std::thread::scope(|scope| -> Result<()> {
                 let jobs:Vec<_>=batch.iter_mut().map(|subject| scope.spawn(|| -> Result<()> {
                     if let Some(id)=&subject.id {
@@ -99,7 +105,15 @@ impl Portal {
             })?;
         }
         let mut marks: Vec<_> = subjects.into_iter().map(|s| s.marks).collect();
-        for course in self.attendance()?.attendance {
+        let fetched;
+        let attendance = match known {
+            Some(a) => a,
+            None => {
+                fetched = self.attendance()?;
+                &fetched
+            }
+        };
+        for course in attendance.attendance.iter().cloned() {
             if !marks
                 .iter()
                 .any(|m| m.course_code.eq_ignore_ascii_case(&course.code))
