@@ -325,12 +325,12 @@ internal fun RaisedCard(fill: Color, onClick: (() -> Unit)?, content: @Composabl
 }
 
 @Composable
-internal fun CalcButton(title: String, subtitle: String, onClick: () -> Unit) {
+internal fun CalcButton(title: String, subtitle: String, icon: com.ratiod.portalprobe.ui.icons.LucideIconData = Lucide.Calculator, onClick: () -> Unit) {
     val c = R8.colors
     RaisedCard(c.bg, onClick) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
-                LucideIcon(Lucide.Calculator, c.text, size = 20.dp, strokeWidth = 2.5f)
+                LucideIcon(icon, c.text, size = 20.dp, strokeWidth = 2.5f)
             }
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Txt(title, 14f, c.text, weight = FontWeight.Black, role = FontRole.Heading, tracking = 0.1f, leading = 1f, case = Case.Upper)

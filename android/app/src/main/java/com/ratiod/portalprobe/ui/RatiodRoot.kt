@@ -260,7 +260,8 @@ private fun MinimalShell(tab: Tab, go: (Tab) -> Unit, swipeDisabled: Boolean) {
                         }
                         Tab.Attendance -> com.ratiod.portalprobe.ui.minimal.MinimalAttendance(data)
                         Tab.Marks -> com.ratiod.portalprobe.ui.minimal.MinimalMarks(data)
-                        else -> PlaceholderScreen(t.id)
+                        Tab.Timetable -> com.ratiod.portalprobe.ui.minimal.MinimalTimetable(data)
+                        Tab.Calendar -> com.ratiod.portalprobe.ui.minimal.MinimalCalendar(data) { go(Tab.Timetable) }
                     }
                 }
             }
