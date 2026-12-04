@@ -468,7 +468,7 @@ private fun SafeCard(r: AttRow, predicting: Boolean) {
 // ---------------------------------------------------------------- predict sheet (Predict.tsx)
 
 @Composable
-private fun PredictSheet(
+internal fun PredictSheet(
     open: Boolean, onClose: () -> Unit,
     action: PredictAction, onAction: (PredictAction) -> Unit,
     month: YearMonth, onMonth: (YearMonth) -> Unit,
