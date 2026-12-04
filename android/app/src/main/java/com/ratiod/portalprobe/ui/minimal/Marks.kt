@@ -245,7 +245,7 @@ fun MinimalMarks(data: JsonObject?) {
     )
 }
 
-private fun remainingMax(s: MarkSubject): Int =
+internal fun remainingMax(s: MarkSubject): Int =
     (if (s.totalMax > 60) maxOf(0.0, 100 - s.totalMax) else maxOf(0.0, 60 - s.totalMax)).toInt()
 
 /** Shrinks a too-wide row to fit instead of clipping it. */
@@ -360,19 +360,20 @@ private fun AssessmentBox(a: com.ratiod.portalprobe.logic.Assessment?) {
 // ---------------------------------------------------------------- target sheet (Target.tsx)
 
 @Composable
-private fun TargetSheet(
+internal fun TargetSheet(
     open: Boolean, onClose: () -> Unit,
     active: MarkSubject?, subjects: List<MarkSubject>, gpa: String,
     target: Int, onTarget: (Int) -> Unit, expected: Int, onExpected: (Int) -> Unit,
     selectedId: String?, onSelect: (String) -> Unit,
     ignored: List<String>, onToggleIgnore: (String) -> Unit,
+    gpaTone: ((Double) -> Color)? = null,
 ) {
     val c = R8.colors
     val totalMax = active?.totalMax ?: 60.0
     val sem = calculateSemMarksNeeded(target, active?.totalGot ?: 0.0, expected.toDouble(), active?.isPractical ?: false, totalMax)
     val maxExpected = active?.let { remainingMax(it) } ?: 0
     val gpaValue = gpa.toDoubleOrNull() ?: 0.0
-    val gpaColor by animateColorAsState(if (gpaValue >= 8.5) c.highlight else if (gpaValue <= 6.0) c.secondary else c.highlight, tween(300), label = "gpa")
+    val gpaColor by animateColorAsState(gpaTone?.invoke(gpaValue) ?: if (gpaValue >= 8.5) c.highlight else if (gpaValue <= 6.0) c.secondary else c.highlight, tween(300), label = "gpa")
 
     FullSheet(open, { Haptics.medium(); onClose() }, c.bg, enterSpec = framerSpring(25f, 200f), closeDistance = 150f, elastic = 0.6f) {
         Column(Modifier.fillMaxSize().safePadding(top = 40.dp, bottom = 24.dp).padding(horizontal = 24.dp)) {
