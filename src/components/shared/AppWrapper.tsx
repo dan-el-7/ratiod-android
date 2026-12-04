@@ -3,8 +3,6 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/context/AppContext";
 import { WifiOff, ServerCrash, RefreshCw, CheckCircle2 } from "lucide-react";
-import MinecraftParticles from "./MinecraftParticles";
-import MinecraftAmbience from "./MinecraftAmbience";
 import SyncStatusNotification from "./SyncStatusNotification";
 import UpdateHistory from "./UpdateHistory";
 import PortalLoginModal from "./PortalLoginModal";
@@ -350,8 +348,6 @@ export default function AppWrapper({ children }: { children: React.ReactNode }) 
         {children}
       </div>
 
-      <MinecraftParticles />
-      <MinecraftAmbience />
       <IsraelParticles />
       <IsraelWelcome />
       <NativeBackSync />

@@ -14,7 +14,6 @@ export type ColorTheme =
   | "yam"
   | "gojo"
   | "eren"
-  | "steve"
   | "israel";
 
 export type UiStyle = "minimalist" | "brutalist";
@@ -148,14 +147,6 @@ export const COLOR_THEMES: ThemeMeta[] = [
     description: "Earthy charcoal with blood red",
     isDark: true,
     swatches: ["#1A1A1A", "#4B3621", "#8B0000"],
-  },
-  {
-    id: "steve",
-    name: "Steve",
-    deity: "The Miner",
-    description: "Minecraft aesthetics with Ghast",
-    isDark: false,
-    swatches: ["#35801C", "#5D4037", "#F7F7F7"],
   },
   {
     id: "israel",

@@ -21,11 +21,6 @@ const urbanosta = localFont({
   variable: "--font-urbanosta",
 });
 
-const minecraft = localFont({
-  src: "../../public/fonts/Minecraft.ttf",
-  variable: "--font-minecraft",
-});
-
 const frankRuhl = Frank_Ruhl_Libre({
   variable: "--font-frankruhl",
   subsets: ["latin", "hebrew"],
@@ -121,7 +116,6 @@ export default function RootLayout({
           ${akira.variable}
           ${aonic.variable}
           ${urbanosta.variable}
-          ${minecraft.variable}
           ${frankRuhl.variable}
         `}
       >
