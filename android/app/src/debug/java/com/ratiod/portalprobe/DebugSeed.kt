@@ -27,6 +27,8 @@ object DebugSeed {
                 AppState.userData.value = data
             }
             "clear" -> AppState.logout()
+            "onboarding" -> Storage.remove("ratiod_onboarded") // replay onboarding, keeps the session
+            "onboarded" -> Storage.set("ratiod_onboarded", "true")
             "fake-legacy" -> fakeLegacy(context)
             // wipe only native storage (old WebView data untouched) so the legacy migration runs again
             "wipe-native" -> {

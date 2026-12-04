@@ -64,6 +64,26 @@ object AppState {
     val portalAuthMode = MutableStateFlow("full")
     val isCheckingPortal = MutableStateFlow(false)
     val theme = MutableStateFlow("minimalist_minimalist-dark")
+    /** AppContext.loginPromise: a login started on the login page that onboarding awaits. */
+    val loginJob = MutableStateFlow<kotlinx.coroutines.Deferred<JsonObject>?>(null)
+    /** Login page handed off to onboarding before the login finished (web: router.push("/onboarding")). */
+    val onboardingPending = MutableStateFlow(false)
+    /** Set when onboarding's background login failed (web: /login?error=bg_failed); a captcha
+     *  challenge comes back as the [LoginError] itself so the login page can show it. */
+    val loginBgError = MutableStateFlow<Throwable?>(null)
+
+    /** In-memory only: what the last login job was started with, so the login page can resume
+     *  a failed hand-off (e.g. a captcha OCR couldn't read) without retyping everything. */
+    var lastLogin: Pair<Boolean, JsonObject>? = null
+
+    fun startLoginJob(portal: Boolean, creds: JsonObject): kotlinx.coroutines.Deferred<JsonObject> {
+        lastLogin = portal to creds
+        return scope.async {
+            val r = if (portal) performPortalLogin(creds) else performLogin(creds)
+            lastLogin = null
+            r
+        }.also { loginJob.value = it }
+    }
     /** Counts finished refreshes (the ratio_refresh_completed event). */
     val refreshCompleted = MutableStateFlow(0)
 

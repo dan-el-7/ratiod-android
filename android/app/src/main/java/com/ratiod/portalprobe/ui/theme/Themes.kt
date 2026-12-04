@@ -9,7 +9,7 @@ enum class ColorTheme(val id: String) {
     El("el"), Asherah("asherah"), Baal("baal"), Shapash("shapash"), Yhwh("yhwh"),
     Lucifer("lucifer"), Gad("gad"), Gabriel("gabriel"), Mot("mot"), Default("default"),
     MinimalistDark("minimalist-dark"), Brutalist("brutalist"), Yam("yam"), Gojo("gojo"),
-    Eren("eren"), Steve("steve"), Israel("israel");
+    Eren("eren"), Israel("israel");  // "steve" (Minecraft) was retired: parseTheme falls back to minimalist-dark
 
     companion object {
         fun fromId(id: String?): ColorTheme? = entries.firstOrNull { it.id == id }
@@ -47,7 +47,6 @@ val COLOR_THEMES: List<ThemeMeta> = listOf(
     ThemeMeta(ColorTheme.Yam, "Yam", "River God", "Minimal white with stark lines", false, listOf(hex("#FFFFFF"), hex("#000000"), hex("#333333"))),
     ThemeMeta(ColorTheme.Gojo, "Gojo", "Six Eyes", "Deep void with electric teal", true, listOf(hex("#00001A"), hex("#000033"), hex("#00FFFF"))),
     ThemeMeta(ColorTheme.Eren, "Eren", "Founding Titan", "Earthy charcoal with blood red", true, listOf(hex("#1A1A1A"), hex("#4B3621"), hex("#8B0000"))),
-    ThemeMeta(ColorTheme.Steve, "Steve", "The Miner", "Minecraft aesthetics with Ghast", false, listOf(hex("#35801C"), hex("#5D4037"), hex("#F7F7F7"))),
     ThemeMeta(ColorTheme.Israel, "Israel", "The Coalition", "Jerusalem stone, tekhelet & gold", true, listOf(hex("#0A1428"), hex("#0038B8"), hex("#4DA3FF"))),
 )
 
@@ -81,7 +80,6 @@ fun paletteFor(theme: ColorTheme): Palette = when (theme) {
     ColorTheme.Brutalist -> Palette(hex("#3b82f6"), hex("#ff003c"), hex("#ff003c"), hex("#050505"), hex("#fdfdfd"), hex("#ceff1c"))
     ColorTheme.Gojo -> Palette(hex("#8A2BE2"), hex("#FF4D4D"), hex("#00FFFF"), hex("#00001A"), hex("#FFFFFF"), hex("#00FFFF"))
     ColorTheme.Eren -> Palette(hex("#4B3621"), hex("#FF4D4D"), hex("#DAA520"), hex("#1A1A1A"), hex("#D2B48C"), hex("#8B0000"))
-    ColorTheme.Steve -> Palette(hex("#35801C"), hex("#FF4D4D"), hex("#7A5C4F"), hex("#F7F7F7"), hex("#1D1D1D"), hex("#35801C"))
     ColorTheme.Israel -> Palette(hex("#0038B8"), hex("#FF4D4D"), hex("#4DA3FF"), hex("#0A1428"), hex("#EAF2FF"), hex("#4DA3FF"))
     // Yam has no [data-theme] block in globals.css, so it falls back to :root (= el).
     ColorTheme.Yam -> paletteFor(ColorTheme.El)

@@ -103,7 +103,7 @@ val EaseInOut: Easing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 val FramerEase: Easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1f)
 
 /** framer-motion `type: "spring"` with damping/stiffness/mass → Compose spring. */
-fun <T> framerSpring(damping: Float, stiffness: Float, mass: Float = 1f, visibilityThreshold: T? = null): AnimationSpec<T> =
+fun <T> framerSpring(damping: Float, stiffness: Float, mass: Float = 1f, visibilityThreshold: T? = null): androidx.compose.animation.core.SpringSpec<T> =
     spring(dampingRatio = damping / (2f * sqrt(stiffness * mass)), stiffness = stiffness / mass, visibilityThreshold = visibilityThreshold)
 
 /** A plain <button>/<div onClick>: no ripple (the web had none). */

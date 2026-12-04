@@ -87,7 +87,6 @@ data class RatiodTheme(
     val isDark: Boolean,
     val colors: RatiodColors,
 ) {
-    val isSteve get() = colorTheme == ColorTheme.Steve
     val isIsrael get() = colorTheme == ColorTheme.Israel
 
     companion object {
@@ -129,7 +128,6 @@ fun resolveFamily(role: FontRole): FontFamily {
     val theme = LocalRatiodTheme.current
     val overrideOff = LocalFontOverrideDisabled.current
     if (!overrideOff) {
-        if (theme.isSteve) return Fonts.Minecraft
         if (theme.isIsrael) return Fonts.FrankRuhl
     }
     return when (role) {
@@ -138,7 +136,6 @@ fun resolveFamily(role: FontRole): FontFamily {
         FontRole.Akira -> Fonts.Akira
         FontRole.Aonic -> Fonts.Aonic
         FontRole.Urbanosta -> Fonts.Urbanosta
-        FontRole.Minecraft -> Fonts.Minecraft
         FontRole.Mono -> Fonts.Mono
         FontRole.Sans -> Fonts.Sans
     }

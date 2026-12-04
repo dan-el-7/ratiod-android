@@ -16,12 +16,19 @@ def sdkDir = {
 def gen = { String p -> layout.buildDirectory.dir(p).get().asFile }
 def sha256 = { File f -> java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString() }
 
+// Pinned NDK, falling back to the newest installed one so local builds still get the Rust core.
+def pinnedNdk = '28.2.13676358'
+def versionKey = { String v -> v.tokenize('.').collect { it.isInteger() ? String.format('%08d', it.toInteger()) : it }.join('.') }
+def ndkName = new File(sdkDir, "ndk/${pinnedNdk}").exists() ? pinnedNdk :
+    new File(sdkDir, 'ndk').listFiles()?.findAll { it.isDirectory() }?.collect { it.name }?.max { versionKey(it) }
+def targetNdkDir = ndkName ? new File(sdkDir, "ndk/${ndkName}") : new File('/nonexistent')
+
 android {
     namespace 'com.ratiod.core'
     compileSdk rootProject.ext.compileSdkVersion
-    def ndkCheck = new File(sdkDir, 'ndk/28.2.13676358')
+    def ndkCheck = targetNdkDir
     if (ndkCheck.exists()) {
-        ndkVersion '28.2.13676358'
+        ndkVersion ndkName
     }
     defaultConfig {
         minSdk rootProject.ext.minSdkVersion
@@ -73,6 +80,7 @@ tasks.register('packageCoreAssets') {
 }
 
 def cargoBin = [
+    new File(System.getProperty("user.home"), ".cargo/bin/cargo.exe").absolutePath,
     new File(System.getProperty("user.home"), ".cargo/bin/cargo").absolutePath,
     "/usr/local/bin/cargo",
     "/opt/homebrew/bin/cargo",
@@ -86,8 +94,8 @@ try {
     hasCargo = proc.exitValue() == 0
 } catch (Exception ignored) {}
 
-def targetNdkDir = new File(sdkDir, 'ndk/28.2.13676358')
 def canBuildRust = targetNdkDir.exists() && hasCargo
+if (!canBuildRust) logger.warn("ratiod-native: skipping Rust core (ndk=${targetNdkDir.exists()}, cargo=${hasCargo}); TinyOCR will be unavailable")
 
 ['debug', 'release'].each { variant ->
     if (canBuildRust) {
@@ -99,7 +107,7 @@ def canBuildRust = targetNdkDir.exists() && hasCargo
             }, new File(workspace, 'Cargo.toml'), new File(workspace, 'Cargo.lock'), new File(workspace, 'rust-toolchain.toml'))
             outputs.dir layout.buildDirectory.dir("generated/rust/${variant}")
             def cargoDir = new File(System.getProperty("user.home"), ".cargo/bin").absolutePath
-            environment 'PATH', "${cargoDir}:/usr/local/bin:/opt/homebrew/bin:${System.getenv('PATH') ?: ''}"
+            environment 'PATH', [cargoDir, '/usr/local/bin', '/opt/homebrew/bin', System.getenv('PATH') ?: ''].join(File.pathSeparator)
             environment 'ANDROID_NDK_HOME', targetNdkDir.absolutePath
             // Native libraries must support 16 KB devices, including the Rust ELF.
             environment 'CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS', '-C link-arg=-Wl,-z,max-page-size=16384'

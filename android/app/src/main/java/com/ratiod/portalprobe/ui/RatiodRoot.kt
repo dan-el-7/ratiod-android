@@ -105,10 +105,13 @@ fun RatiodRoot() {
     ProvideRatiodTheme(theme) {
         val session by rememberStored("ratio_session")
         val onboarded by rememberStored("ratiod_onboarded")
+        val pending by AppState.onboardingPending.collectAsState()
         Box(Modifier.fillMaxSize().background(R8.colors.bg)) {
             when {
-                session != "active" -> PlaceholderScreen("login")
-                onboarded != "true" -> PlaceholderScreen("onboarding")
+                session != "active" && !pending -> CompositionLocalProvider(com.ratiod.portalprobe.ui.theme.LocalFontOverrideDisabled provides true) {
+                    com.ratiod.portalprobe.ui.shared.LoginScreen()
+                }
+                onboarded != "true" -> com.ratiod.portalprobe.ui.onboarding.OnboardingScreen()
                 else -> AppLayout()
             }
         }

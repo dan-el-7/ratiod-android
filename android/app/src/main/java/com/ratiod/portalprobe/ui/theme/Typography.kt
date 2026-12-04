@@ -84,8 +84,7 @@ fun Txt(
 ) {
     val style = rememberTxtStyle(size, color, weight, role, tracking, leading, leadingPx, italic, align, decoration, control, inlineStyle)
     val theme = LocalRatiodTheme.current
-    val steve = theme.isSteve && !LocalFontOverrideDisabled.current
-    val shown = applyCase(text, if (steve && !control) Case.Lower else case)
+    val shown = applyCase(text, case)
     BasicText(shown, modifier.cssLineBox(style, maxLines, softWrap), style, maxLines = maxLines, overflow = overflow, softWrap = softWrap)
 }
 
@@ -149,13 +148,9 @@ fun rememberTxtStyle(
     control: Boolean = false,
     inlineStyle: Boolean = false,
 ): TextStyle {
-    val theme = LocalRatiodTheme.current
-    val steve = theme.isSteve && !LocalFontOverrideDisabled.current
     val family = resolveFamily(role)
-    // [data-theme="steve"] span { letter-spacing: .02em; line-height: 1.1 } beats utility classes
-    val effTracking = if (steve && !control && !inlineStyle) 0.02f else tracking
+    val effTracking = tracking
     val lh = when {
-        steve && !control && !inlineStyle -> (size * 1.1f)
         leadingPx != null -> leadingPx
         leading != null -> size * leading
         else -> size * 1.5f

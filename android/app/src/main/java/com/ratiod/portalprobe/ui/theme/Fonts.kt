@@ -34,13 +34,12 @@ object Fonts {
     val Akira = FontFamily(Font(R.font.akira))
     val Aonic = FontFamily(Font(R.font.aonic))
     val Urbanosta = FontFamily(Font(R.font.urbanosta))
-    val Minecraft = FontFamily(Font(R.font.minecraft))
     val Mono = FontFamily.Monospace
     val Sans = FontFamily.SansSerif
 }
 
 /**
  * Font roles used by the web components. The theme decides the concrete
- * family: steve swaps body/heading for Minecraft, israel for Frank Ruhl.
+ * family: israel swaps body/heading for Frank Ruhl.
  */
-enum class FontRole { Body, Heading, Akira, Aonic, Urbanosta, Minecraft, Mono, Sans }
+enum class FontRole { Body, Heading, Akira, Aonic, Urbanosta, Mono, Sans }
