@@ -137,6 +137,9 @@ fun Modifier.dashedBorder(width: Dp, color: Color, radius: Dp, dash: Dp, gap: Dp
 }
 
 /** True while a page is composed underneath a back gesture: entrances start settled. */
+/** Tailwind preflight: `input::placeholder { color: gray-400 }` wherever no placeholder colour class applies. */
+val PlaceholderGray = androidx.compose.ui.graphics.Color(0xFF9CA3AF)
+
 val LocalSkipEntrance = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /**

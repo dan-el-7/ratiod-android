@@ -380,7 +380,7 @@ private fun ProfileEditor(name: String, onName: (String) -> Unit, seed: String, 
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Txt("display name", 10f, c.muted, Modifier.padding(start = 16.dp), tracking = 0.1f, case = Case.Upper)
-            Field(name, onName, "New display name...", Modifier.focusRequester(focus), onDone = onApply)
+            Field(name, onName, "New display name...", Modifier.focusRequester(focus), onDone = onApply, weight = FontWeight.Medium)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
@@ -406,18 +406,19 @@ private fun Modifier.androidxScale(s: Float) = this.scale(s)
 private fun Field(
     value: String, onValue: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier,
     minLines: Int = 1, radius: androidx.compose.ui.unit.Dp = 22.dp, onDone: (() -> Unit)? = null,
+    weight: FontWeight = FontWeight.Normal,
 ) {
     val c = R8.colors
     val shape = RoundedCornerShape(radius)
     BasicTextField(
         value, onValue,
         modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, c.border, shape).padding(horizontal = 24.dp, vertical = 16.dp),
-        textStyle = TextStyle(color = c.text, fontSize = 14.sp, fontFamily = Fonts.Afacad, fontWeight = FontWeight.Medium, lineHeight = 20.sp),
+        textStyle = TextStyle(color = c.text, fontSize = 14.sp, fontFamily = com.ratiod.portalprobe.ui.theme.resolveFamily(com.ratiod.portalprobe.ui.theme.FontRole.Body), fontWeight = weight, lineHeight = 20.sp),
         cursorBrush = SolidColor(c.text),
         singleLine = minLines == 1, minLines = minLines,
         keyboardOptions = KeyboardOptions(imeAction = if (minLines == 1) ImeAction.Done else ImeAction.Default),
         keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-        decorationBox = { inner -> Box { if (value.isEmpty()) Txt(placeholder, 14f, c.muted); inner() } },
+        decorationBox = { inner -> Box { if (value.isEmpty()) Txt(placeholder, 14f, com.ratiod.portalprobe.ui.common.PlaceholderGray, weight = weight); inner() } },
     )
 }
 

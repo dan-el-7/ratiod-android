@@ -274,7 +274,7 @@ fun FeedbackPopup(haze: HazeState) {
                     textStyle = style, cursorBrush = SolidColor(c.text), minLines = 3, maxLines = 3,
                     decorationBox = { inner ->
                         Box {
-                            if (message.isEmpty()) Txt("show some love or roast us", 12f, c.muted)
+                            if (message.isEmpty()) Txt("show some love or roast us", 12f, com.ratiod.portalprobe.ui.common.PlaceholderGray)
                             inner()
                         }
                     },

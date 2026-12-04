@@ -349,7 +349,6 @@ private val PORTAL_MESSAGES = listOf(
 private val ErrorRed = Color(0xFFFF4D4D)
 private val Yellow500 = Color(0xFFEAB308)
 /** placeholder:text-theme-muted/40 isn't generated: the browser's default placeholder grey. */
-private val PlaceholderGrey = Color(0xFFA9A9A9)
 
 @Composable
 fun PortalLoginModal(haze: HazeState) {
@@ -602,7 +601,7 @@ private fun PortalField(
 ) {
     val c = R8.colors
     var focused by remember { mutableStateOf(false) }
-    val style = rememberTxtStyle(14f, c.text, if (mono) FontWeight.Normal else FontWeight.Normal, if (mono) FontRole.Mono else FontRole.Body, if (mono) 0.1f else 0f)
+    val style = rememberTxtStyle(14f, c.text, FontWeight.Normal, FontRole.Body, if (mono) 0.1f else 0f)
     val shape = RoundedCornerShape(16.dp)
     BasicTextField(
         value, onChange,
@@ -615,7 +614,7 @@ private fun PortalField(
         keyboardOptions = KeyboardOptions(keyboardType = if (password) KeyboardType.Password else KeyboardType.Text, autoCorrectEnabled = false),
         decorationBox = { inner ->
             Box(contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) Txt(placeholder, 14f, PlaceholderGrey)
+                if (value.isEmpty()) Txt(placeholder, 14f, com.ratiod.portalprobe.ui.common.PlaceholderGray, role = if (mono) FontRole.Sans else FontRole.Body)
                 inner()
             }
         },

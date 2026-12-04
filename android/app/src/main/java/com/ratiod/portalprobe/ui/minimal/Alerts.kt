@@ -134,7 +134,7 @@ fun Alerts(isOpen: Boolean, onClose: () -> Unit, exams: List<DashAlert>, breaks:
                     }
                     val style = rememberTxtStyle(14f, c.text, FontWeight.Bold, FontRole.Body, control = true)
                     Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                        if (newNote.isEmpty()) Txt("add a private note...", 14f, c.text.copy(alpha = c.text.alpha * 0.25f), weight = FontWeight.Medium, role = FontRole.Body, control = true)
+                        if (newNote.isEmpty()) Txt("add a private note...", 14f, com.ratiod.portalprobe.ui.common.PlaceholderGray.copy(alpha = 0.25f), weight = FontWeight.Medium, role = FontRole.Body, control = true)
                         BasicTextField(
                             newNote, { newNote = it.lowercase() }, Modifier.fillMaxWidth(), textStyle = style, singleLine = true,
                             cursorBrush = SolidColor(c.text),

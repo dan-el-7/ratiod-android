@@ -517,7 +517,7 @@ private fun Input(value: String, onValue: (String) -> Unit, placeholder: String)
         value, onValue,
         Modifier.fillMaxWidth().clip(shape).background(c.surface).border(1.dp, borderColor, shape)
             .onFocusChanged { focused = it.isFocused }.padding(horizontal = 16.dp, vertical = 16.dp),
-        textStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = Fonts.Montserrat, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp),
+        textStyle = TextStyle(color = c.text, fontSize = 16.sp, fontFamily = com.ratiod.portalprobe.ui.theme.resolveFamily(com.ratiod.portalprobe.ui.theme.FontRole.Heading), fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp),
         cursorBrush = SolidColor(c.text), singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
         visualTransformation = { t -> androidx.compose.ui.text.input.TransformedText(androidx.compose.ui.text.AnnotatedString(t.text.uppercase()), androidx.compose.ui.text.input.OffsetMapping.Identity) },

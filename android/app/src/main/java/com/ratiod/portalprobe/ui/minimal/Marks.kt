@@ -472,7 +472,7 @@ private fun Stepper(value: Int, max: Int, onValue: (Int) -> Unit) {
                 if (value == 0) "" else value.toString(),
                 { t -> onValue(t.filter(Char::isDigit).take(3).toIntOrNull() ?: 0) },
                 Modifier.width(24.dp),
-                textStyle = TextStyle(color = c.text, fontSize = 18.sp, fontFamily = Fonts.Montserrat, fontWeight = FontWeight.Black, textAlign = TextAlign.Center),
+                textStyle = TextStyle(color = c.text, fontSize = 18.sp, fontFamily = com.ratiod.portalprobe.ui.theme.resolveFamily(com.ratiod.portalprobe.ui.theme.FontRole.Heading), fontWeight = FontWeight.Black, textAlign = TextAlign.Center),
                 singleLine = true, cursorBrush = SolidColor(c.text),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 decorationBox = { inner -> Box(contentAlignment = Alignment.Center) { if (value == 0) Txt("0", 18f, c.subtle, weight = FontWeight.Black, role = FontRole.Heading); inner() } },

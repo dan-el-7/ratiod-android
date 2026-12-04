@@ -722,7 +722,7 @@ private fun ScramblerPreview() {
                 Modifier.fillMaxWidth().padding(start = 20.dp, end = 48.dp, top = 16.dp, bottom = 16.dp)
                     .let { m -> m.then(Modifier.onFocusChangedCompat { focused = it }) },
                 singleLine = true, cursorBrush = SolidColor(Lime),
-                textStyle = TextStyle(color = Color.White, fontSize = 14.sp, fontFamily = Fonts.Afacad, lineHeight = 20.sp),
+                textStyle = TextStyle(color = Color.White, fontSize = 14.sp, fontFamily = com.ratiod.portalprobe.ui.theme.resolveFamily(com.ratiod.portalprobe.ui.theme.FontRole.Body), lineHeight = 20.sp),
                 decorationBox = { inner ->
                     Box { if (input.isEmpty()) Txt("type your name to encrypt...", 14f, Color.White.copy(alpha = 0.3f), leading = 1.43f, maxLines = 1); inner() }
                 })
