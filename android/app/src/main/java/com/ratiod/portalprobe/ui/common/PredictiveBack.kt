@@ -43,6 +43,8 @@ fun rememberPredictiveBack(enabled: Boolean, onBack: () -> Unit): BackPreview {
                 s.anim.snapTo(e.progress)
             }
             Haptics.light()
+            // Some OEM gesture stacks (ColorOS) report no progress mid-swipe: play the preview on release.
+            if (s.anim.value < 0.05f) s.anim.animateTo(1f, tween(200, easing = androidx.compose.animation.core.EaseOut))
             onBack()
         } catch (e: CancellationException) {
             scope.launch { s.anim.animateTo(0f, tween(200)) }

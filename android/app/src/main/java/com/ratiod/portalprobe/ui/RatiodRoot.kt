@@ -166,6 +166,8 @@ private fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> U
                 progress.snapTo(e.progress)
             }
             Haptics.light()
+            // ColorOS sends no mid-swipe progress (just a few 0.0 events): play the preview on release
+            if (progress.value < 0.05f) progress.animateTo(1f, tween(220, easing = EaseOut))
             leave.animateTo(1f, tween(160, easing = EaseOut))
             go(Tab.Home)
         } catch (e: CancellationException) {
