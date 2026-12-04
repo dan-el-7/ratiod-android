@@ -75,6 +75,7 @@ import com.ratiod.portalprobe.logic.getRecoveryDate
 import com.ratiod.portalprobe.logic.getStatus
 import com.ratiod.portalprobe.logic.key
 import com.ratiod.portalprobe.logic.today
+import com.ratiod.portalprobe.ui.LocalBottomChrome
 import com.ratiod.portalprobe.ui.LocalOverlayOpen
 import com.ratiod.portalprobe.ui.avatar.UserAvatar
 import com.ratiod.portalprobe.ui.common.Haptics
@@ -276,13 +277,17 @@ fun BrutalAttendance(data: JsonObject?) {
         val slide by animateFloatAsState(if (intro) 0.6f else 0f, tween(700, easing = FastOutSlowInEasing), label = "intro")
         val sheetH = h * 0.55f
         val shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-        val vh = LocalConfiguration.current.screenHeightDp.dp
         // the scroll position nearest 20% down the sheet picks the subject (50 ms throttle)
         LaunchedEffect(predicting, intro, rows) {
             snapshotFlow { scroll.value }.debounce(50).collect { y ->
                 if (predicting || intro || predictMode || rows.isEmpty()) return@collect
                 if (y < with(dens) { 20.dp.toPx() }) {
                     if (selectedId != rows[0].s.id) { selectedId = rows[0].s.id; Haptics.selection() }
+                    return@collect
+                }
+                // the list stops once the last card clears the nav, so reaching the end selects it
+                if (scroll.maxValue in 1..y) {
+                    if (selectedId != rows.last().s.id) { selectedId = rows.last().s.id; Haptics.selection() }
                     return@collect
                 }
                 val line = y + with(dens) { sheetH.toPx() } * 0.2f
@@ -298,7 +303,7 @@ fun BrutalAttendance(data: JsonObject?) {
                 .shadow(40.dp, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
                 .clip(shape).background(Mist)
                 .verticalScroll(scroll)
-                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 128.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = LocalBottomChrome.current + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Txt("/// ${if (predicting) "predicted margin" else "watchlist"}", 10f, Ink.copy(alpha = 0.4f),
@@ -369,7 +374,6 @@ fun BrutalAttendance(data: JsonObject?) {
                     }
                 }
             }
-            Spacer(Modifier.height(vh * 0.2f))
         }
 
         // ---- the 800 ms intro card

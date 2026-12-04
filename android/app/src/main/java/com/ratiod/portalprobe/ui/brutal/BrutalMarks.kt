@@ -72,6 +72,7 @@ import com.ratiod.portalprobe.logic.buildCourseMap
 import com.ratiod.portalprobe.logic.calculatePredictedGpa
 import com.ratiod.portalprobe.logic.getInitialTargetGrades
 import com.ratiod.portalprobe.logic.processAndSortMarks
+import com.ratiod.portalprobe.ui.LocalBottomChrome
 import com.ratiod.portalprobe.ui.LocalOverlayOpen
 import com.ratiod.portalprobe.ui.avatar.UserAvatar
 import com.ratiod.portalprobe.ui.common.Haptics
@@ -142,7 +143,6 @@ fun BrutalMarks(data: JsonObject?) {
     val tone by animateColorAsState(statusTone(active?.status ?: "cooked"), tween(300), label = "tone")
 
     val vw = LocalConfiguration.current.screenWidthDp / 100f
-    val vh = LocalConfiguration.current.screenHeightDp.dp
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
     val dens = LocalDensity.current
@@ -231,6 +231,11 @@ fun BrutalMarks(data: JsonObject?) {
                     if (selectedId != subjects[0].id) { selectedId = subjects[0].id; Haptics.selection() }
                     return@collect
                 }
+                // the list stops once the last card clears the nav, so reaching the end selects it
+                if (scroll.maxValue in 1..y) {
+                    if (selectedId != subjects.last().id) { selectedId = subjects.last().id; Haptics.selection() }
+                    return@collect
+                }
                 val line = y + with(dens) { sheetH.toPx() } * 0.2f
                 val best = subjects.minByOrNull { kotlin.math.abs((itemY[it.id] ?: Int.MAX_VALUE / 2) - line) }
                 if (best != null && best.id != selectedId) { selectedId = best.id; Haptics.selection() }
@@ -242,7 +247,7 @@ fun BrutalMarks(data: JsonObject?) {
                 .shadow(40.dp, shape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
                 .clip(shape).background(Mist)
                 .verticalScroll(scroll)
-                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 128.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = LocalBottomChrome.current + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Txt("/// full records", 10f, Ink.copy(alpha = 0.4f), Modifier.padding(bottom = 8.dp).padding(vertical = 8.dp), role = FontRole.Mono, tracking = 0.1f, case = Case.Lower)
@@ -293,7 +298,6 @@ fun BrutalMarks(data: JsonObject?) {
                     }
                 }
             }
-            Spacer(Modifier.height(vh * 0.2f))
         }
 
         AnimatedVisibility(intro, enter = fadeIn(tween(1)), exit = fadeOut(tween(400))) {
