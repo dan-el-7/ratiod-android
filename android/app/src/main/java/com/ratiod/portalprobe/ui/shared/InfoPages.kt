@@ -50,6 +50,8 @@ import com.ratiod.portalprobe.ui.common.entrance
 import com.ratiod.portalprobe.ui.common.framerSpring
 import com.ratiod.portalprobe.ui.common.pressTap
 import com.ratiod.portalprobe.ui.common.safePadding
+import com.ratiod.portalprobe.ui.common.glass
+import dev.chrisbanes.haze.hazeSource
 import com.ratiod.portalprobe.ui.icons.Lucide
 import com.ratiod.portalprobe.ui.icons.LucideIcon
 import com.ratiod.portalprobe.ui.icons.LucideIconData
@@ -89,8 +91,9 @@ fun CourseDetailsPage(open: Boolean, onClose: () -> Unit) {
             }
             g.entries.sortedByDescending { it.key.toDoubleOrNull() ?: 0.0 }
         }
+        val haze = dev.chrisbanes.haze.rememberHazeState()
         Box(Modifier.fillMaxSize().backPreview(back).background(c.bg).blockTouches()) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().hazeSource(haze)) {
                 Row(
                     Modifier.fillMaxWidth().safePadding(top = 48.dp, gap = 16.dp).padding(horizontal = 32.dp).padding(bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -120,10 +123,15 @@ fun CourseDetailsPage(open: Boolean, onClose: () -> Unit) {
                     }
                 }
             }
-            // "Back to Settings": bg-theme-text is undefined on the web, so it is bg-coloured text on nothing
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().safePadding(bottom = 24.dp, gap = 24.dp).padding(horizontal = 24.dp)) {
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).pressTap(0.95f, onClick = onClose).padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
-                    Txt("back to settings", 14f, c.bg, weight = FontWeight.Black, role = FontRole.Heading, tracking = 0.2f, case = Case.Upper)
+            // "Back to Settings": on the web this was bg-coloured text on nothing (bg-theme-text is
+            // undefined) and unreadable; here it gets the nav pill's glass so it reads on any theme
+            Box(Modifier.align(Alignment.BottomCenter).safePadding(bottom = 24.dp, gap = 24.dp).padding(horizontal = 24.dp)) {
+                val shape = CircleShape
+                Box(
+                    Modifier.pressTap(0.95f, onClick = onClose).glass(haze, shape).padding(horizontal = 28.dp, vertical = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Txt("back to settings", 12f, c.text, weight = FontWeight.Black, role = FontRole.Heading, tracking = 0.2f, case = Case.Upper)
                 }
             }
         }

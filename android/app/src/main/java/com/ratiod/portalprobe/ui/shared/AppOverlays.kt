@@ -93,6 +93,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppOverlays(haze: HazeState) {
     val offline by AppState.isOffline.collectAsState()
+    ThemeFeatureModal(haze)
+    PortalFeatureModal(haze)
+    PortalLoginModal(haze)
     AnnouncementToast(haze)
     SyncStatusSheet(haze)
     WelcomeOverlay()
@@ -195,7 +198,8 @@ private fun StatusPills(haze: HazeState, offline: Boolean) {
             Box(Modifier.rotate(if (syncFailed) 0f else spin.value)) {
                 LucideIcon(Lucide.RefreshCw, if (syncFailed) Color.White else c.highlight, size = 12.dp)
             }
-            PillText(syncText, fg)
+            // the long "sync failed" line wraps; it must not squeeze the portal tag to zero width
+            PillText(syncText, fg, modifier = Modifier.weight(1f, fill = false))
             AnimatedVisibility(
                 checkingPortal,
                 enter = fadeIn() + slideInHorizontally { -it / 4 },
@@ -204,7 +208,7 @@ private fun StatusPills(haze: HazeState, offline: Boolean) {
                 Row(Modifier.alpha(0.9f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     val pulse = rememberPulse()
                     Box(Modifier.size(4.dp).alpha(pulse).clip(CircleShape).background(c.highlight))
-                    Txt("portal", 9f, c.highlight, role = FontRole.Mono)
+                    Txt("portal", 9f, c.highlight, role = FontRole.Mono, softWrap = false)
                 }
             }
         }
@@ -221,7 +225,7 @@ private fun StatusPills(haze: HazeState, offline: Boolean) {
 private fun PillSlot(visible: Boolean, top: Dp, content: @Composable () -> Unit) {
     // initial/exit { y: -20, opacity: 0 }: framer's default spring for y, tween for opacity
     val lift = with(LocalDensity.current) { 20.dp.roundToPx() }
-    Box(Modifier.fillMaxWidth().padding(top = top), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxWidth().padding(top = top, start = 16.dp, end = 16.dp), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             visible,
             enter = fadeIn(tween(300)) + slideInVertically(framerSpring(25f, 500f)) { -lift },
@@ -241,8 +245,8 @@ private fun PillBox(bg: Color, border: Color, gap: Dp = 8.dp, content: @Composab
 }
 
 @Composable
-private fun PillText(text: String, color: Color, weight: FontWeight = FontWeight.Bold) =
-    Txt(text, 10f, color, weight = weight, tracking = 0.1f, case = Case.Upper)
+private fun PillText(text: String, color: Color, weight: FontWeight = FontWeight.Bold, modifier: Modifier = Modifier) =
+    Txt(text, 10f, color, modifier, weight = weight, tracking = 0.1f, case = Case.Upper)
 
 // ---------------------------------------------------------------- sync "updates" sheet
 
