@@ -1,5 +1,7 @@
 package com.ratiod.portalprobe.ui.minimal
 
+import com.ratiod.portalprobe.ui.brutal.Neon
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -260,37 +262,42 @@ private fun CalendarDay(item: CalendarSlot, onClick: (LocalDate) -> Unit) {
     }
 }
 
-/** shared/CalendarScheduleCard.tsx (minimalist variant) */
+/** shared/CalendarScheduleCard.tsx: the minimalist variant on glass, or the brutalist one on white with a neon button. */
 @Composable
-private fun ScheduleCard(haze: HazeState, date: LocalDate, dayOrder: String, classes: List<CalendarScheduleItem>, onClose: () -> Unit, onOpenTimetable: () -> Unit) {
+internal fun ScheduleCard(haze: HazeState, date: LocalDate, dayOrder: String, classes: List<CalendarScheduleItem>, onClose: () -> Unit, brutalist: Boolean = false, onOpenTimetable: () -> Unit) {
     val c = R8.colors
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(if (brutalist) 16.dp else 24.dp)
+    val text = if (brutalist) Color.Black else c.text
+    val muted = if (brutalist) Color.Black.copy(alpha = 0.45f) else c.muted
+    val time = if (brutalist) Color.Black.copy(alpha = 0.55f) else c.muted
+    val rule = if (brutalist) Color.Black.copy(alpha = 0.1f) else c.border
     val dow = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
     val mon = date.month.getDisplayName(TextStyle.SHORT, Locale.US)
     Column(
-        Modifier.widthIn(max = 512.dp).fillMaxWidth().glass(haze, shape, 24.dp)
+        Modifier.widthIn(max = 512.dp).fillMaxWidth()
+            .let { if (brutalist) it.shadow(24.dp, shape).clip(shape).background(Color.White.copy(alpha = 0.95f)).border(1.dp, rule, shape) else it.glass(haze, shape, 24.dp) }
             .tap {}.padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
-                Txt("day order ${dayOrder.padStart(2, '0')} · $dow, ${date.dayOfMonth} $mon", 10f, c.muted, weight = FontWeight.Black, tracking = 0.2f, case = Case.Upper)
-                Txt("class schedule", 18f, c.text, Modifier.padding(top = 4.dp), weight = FontWeight.Black, case = Case.Lower)
+                Txt("day order ${dayOrder.padStart(2, '0')} · $dow, ${date.dayOfMonth} $mon", 10f, muted, weight = FontWeight.Black, tracking = 0.2f, case = Case.Upper)
+                Txt("class schedule", 18f, text, Modifier.padding(top = 4.dp), weight = FontWeight.Black, case = Case.Lower)
             }
-            Box(Modifier.clip(CircleShape).tap(onClick = onClose).padding(8.dp)) { LucideIcon(Lucide.X, c.text, size = 16.dp) }
+            Box(Modifier.clip(CircleShape).tap(onClick = onClose).padding(8.dp)) { LucideIcon(Lucide.X, text, size = 16.dp) }
         }
         Column(Modifier.heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).dp).verticalScroll(rememberScrollState())) {
             classes.forEach { item ->
                 Column(Modifier.fillMaxWidth()) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(rule))
                     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Txt(item.time, 11f, c.muted, Modifier.width(88.dp).padding(top = 2.dp), weight = FontWeight.Black)
+                        Txt(item.time, 11f, time, Modifier.width(88.dp).padding(top = 2.dp), weight = FontWeight.Black)
                         Column(Modifier.weight(1f)) {
-                            Txt(item.name, 14f, c.text, Modifier.alpha(if (item.cancelled) 0.6f else 1f), weight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            Txt(item.name, 14f, text, Modifier.alpha(if (item.cancelled) 0.6f else 1f), weight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 decoration = if (item.cancelled) TextDecoration.LineThrough else null)
-                            if (item.cancelled) Txt("cancelled", 10f, c.text, Modifier.alpha(0.6f), weight = FontWeight.Bold, case = Case.Upper)
+                            if (item.cancelled) Txt("cancelled", 10f, text, Modifier.alpha(0.6f), weight = FontWeight.Bold, case = Case.Upper)
                             Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                LucideIcon(Lucide.MapPin, c.muted, size = 10.dp)
-                                Txt(item.room + if (item.slot.isNotEmpty()) " · ${item.slot}" else "", 10f, c.muted, weight = FontWeight.SemiBold)
+                                LucideIcon(Lucide.MapPin, muted, size = 10.dp)
+                                Txt(item.room + if (item.slot.isNotEmpty()) " · ${item.slot}" else "", 10f, muted, weight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -298,12 +305,12 @@ private fun ScheduleCard(haze: HazeState, date: LocalDate, dayOrder: String, cla
             }
         }
         Row(
-            Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.emphasis).pressTap(0.98f, onClick = onOpenTimetable)
+            Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (brutalist) Neon else c.emphasis).pressTap(0.98f, onClick = onOpenTimetable)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Txt("timetable", 12f, c.bg, Modifier.weight(1f), weight = FontWeight.Black, tracking = 0.1f, case = Case.Upper)
-            LucideIcon(Lucide.ArrowRight, c.bg, size = 15.dp)
+            Txt("timetable", 12f, if (brutalist) Color.Black else c.bg, Modifier.weight(1f), weight = FontWeight.Black, tracking = 0.1f, case = Case.Upper)
+            LucideIcon(Lucide.ArrowRight, if (brutalist) Color.Black else c.bg, size = 15.dp)
         }
     }
 }

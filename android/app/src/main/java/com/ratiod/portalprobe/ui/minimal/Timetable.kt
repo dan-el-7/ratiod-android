@@ -423,7 +423,7 @@ private fun Modifier.grayscale(m: ColorMatrix): Modifier = this.drawWithContent 
 private val TimeFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("hh:mm a", Locale.US)
 
 @Composable
-private fun CustomClassSheet(
+internal fun CustomClassSheet(
     open: Boolean, onClose: () -> Unit,
     sub: String, onSub: (String) -> Unit, room: String, onRoom: (String) -> Unit,
     start: String, onStart: (String) -> Unit, end: String, onEnd: (String) -> Unit,
@@ -548,7 +548,7 @@ private fun TimeInput(value: String, onValue: (String) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ClassCancellationDialog(
+internal fun ClassCancellationDialog(
     slot: ClassEntry, dayOrder: Int, allowed: List<Int>, cancellation: CancellationRule,
     onClose: () -> Unit, onSave: (CancellationRule) -> Unit,
 ) {

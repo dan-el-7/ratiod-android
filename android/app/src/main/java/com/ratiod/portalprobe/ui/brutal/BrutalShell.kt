@@ -117,11 +117,10 @@ fun BrutalistShell(tab: Tab, go: (Tab) -> Unit, swipeDisabled: Boolean) {
                         Box(Modifier.fillMaxSize().background(Ink)) {
                             when (t) {
                                 Tab.Home -> BrutalDashboard(data, nav.openSettings) { go(Tab.Timetable) }
-                                // the remaining brutalist screens land next; until then they reuse the minimalist ones
                                 Tab.Attendance -> BrutalAttendance(data)
                                 Tab.Marks -> BrutalMarks(data)
-                                Tab.Timetable -> com.ratiod.portalprobe.ui.minimal.MinimalTimetable(data)
-                                Tab.Calendar -> com.ratiod.portalprobe.ui.minimal.MinimalCalendar(data) { go(Tab.Timetable) }
+                                Tab.Timetable -> BrutalTimetable(data)
+                                Tab.Calendar -> BrutalCalendar(data) { go(Tab.Timetable) }
                             }
                         }
                     }
