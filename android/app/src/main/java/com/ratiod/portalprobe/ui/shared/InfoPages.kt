@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.ratiod.portalprobe.ui.common.backPreview
+import com.ratiod.portalprobe.ui.common.rememberPredictiveBack
 import com.ratiod.portalprobe.data.AppState
 import com.ratiod.portalprobe.data.UpdateHistoryItem
 import com.ratiod.portalprobe.data.get
@@ -76,7 +78,7 @@ fun CourseDetailsPage(open: Boolean, onClose: () -> Unit) {
         enter = slideInHorizontally(framerSpring<IntOffset>(25f, 200f)) { it },
         exit = slideOutHorizontally(framerSpring<IntOffset>(25f, 200f)) { it },
     ) {
-        BackHandler(open) { onClose() }
+        val back = rememberPredictiveBack(open, onClose)
         val groups = remember(data) {
             val g = LinkedHashMap<String, MutableList<JsonObject>>()
             data["courses"].obj?.values?.forEach { e ->
@@ -87,7 +89,7 @@ fun CourseDetailsPage(open: Boolean, onClose: () -> Unit) {
             }
             g.entries.sortedByDescending { it.key.toDoubleOrNull() ?: 0.0 }
         }
-        Box(Modifier.fillMaxSize().background(c.bg).blockTouches()) {
+        Box(Modifier.fillMaxSize().backPreview(back).background(c.bg).blockTouches()) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().safePadding(top = 48.dp, gap = 16.dp).padding(horizontal = 32.dp).padding(bottom = 16.dp),
@@ -180,8 +182,8 @@ private val SlideEase = CubicBezierEasing(0.6f, 0.05f, 0.01f, 0.9f)
 fun WhatsNew(open: Boolean, onClose: () -> Unit) {
     val c = R8.colors
     AnimatedVisibility(open, enter = slideInHorizontally(tween(500, easing = SlideEase)) { it }, exit = slideOutHorizontally(tween(350, easing = EaseIn)) { it }) {
-        BackHandler(open) { onClose() }
-        Column(Modifier.fillMaxSize().background(c.bg).blockTouches().safePadding(top = 32.dp, bottom = 32.dp, gap = 16.dp).padding(horizontal = 32.dp)) {
+        val back = rememberPredictiveBack(open, onClose)
+        Column(Modifier.fillMaxSize().backPreview(back).background(c.bg).blockTouches().safePadding(top = 32.dp, bottom = 32.dp, gap = 16.dp).padding(horizontal = 32.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Txt("ratio'd", 24f, c.text, Modifier.weight(1f), weight = FontWeight.Black, role = FontRole.Urbanosta, tracking = -0.05f, case = Case.Lower)
                 Box(Modifier.size(48.dp).clip(CircleShape).background(c.surface).border(1.dp, c.border, CircleShape).pressTap(0.95f, onClick = onClose), contentAlignment = Alignment.Center) {

@@ -67,7 +67,7 @@ fun FullSheet(
     }
     if (!mounted) return
 
-    BackHandler(visible) { onClose() }
+    val back = rememberPredictiveBack(visible, onClose)
 
     fun settle(velocityPx: Float) {
         val dist = drag.value
@@ -107,6 +107,7 @@ fun FullSheet(
                     if (enterFromRight && visible) { translationX = progress.value * w; translationY = drag.value * density }
                     else translationY = progress.value * h + drag.value * density
                 }
+                .backPreview(back)
                 .background(background)
                 .blockTouches()
                 .nestedScroll(connection)

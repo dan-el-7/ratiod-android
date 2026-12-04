@@ -85,6 +85,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.ratiod.portalprobe.ui.common.backPreview
+import com.ratiod.portalprobe.ui.common.rememberPredictiveBack
 import com.ratiod.portalprobe.data.AppState
 import com.ratiod.portalprobe.data.AppUpdater
 import com.ratiod.portalprobe.data.NativeBackend
@@ -142,8 +144,8 @@ fun SettingsPage(open: Boolean, onClose: () -> Unit) {
         enter = slideInHorizontally(tween(700, easing = PanelEase)) { -it },
         exit = slideOutHorizontally(tween(400, easing = EaseIn)) { -it },
     ) {
-        BackHandler(open) { onClose() }
-        SettingsContent(onClose)
+        val back = rememberPredictiveBack(open, onClose)
+        Box(Modifier.backPreview(back)) { SettingsContent(onClose) }
     }
 }
 
@@ -442,8 +444,8 @@ private fun SubPanel(open: Boolean, title: String, subtitle: String? = null, bor
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)).tap(onClick = onClose))
     }
     AnimatedVisibility(open, enter = slideInHorizontally(tween(500, easing = PanelEase)) { it }, exit = slideOutHorizontally(tween(350, easing = EaseIn)) { it }) {
-        BackHandler(open) { onClose() }
-        Column(Modifier.fillMaxSize().background(c.bg)) {
+        val back = rememberPredictiveBack(open, onClose)
+        Column(Modifier.fillMaxSize().backPreview(back).background(c.bg)) {
             Row(
                 Modifier.fillMaxWidth().let { if (border) it.drawBehindBottom(c.border) else it }.safePadding(top = 48.dp, gap = 16.dp).padding(horizontal = 24.dp).padding(bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -664,10 +666,10 @@ private fun Done(title: String, sub: String) {
 private fun ProfileCard(open: Boolean, profile: JsonObject, name: String, onClose: () -> Unit) {
     val c = R8.colors
     AnimatedVisibility(open, enter = fadeIn() + scaleIn(initialScale = 0.9f), exit = fadeOut() + scaleOut(targetScale = 0.9f)) {
-        BackHandler(open) { onClose() }
+        val back = rememberPredictiveBack(open, onClose)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).tap(onClick = onClose).padding(24.dp), contentAlignment = Alignment.Center) {
             val shape = RoundedCornerShape(32.dp)
-            Column(Modifier.widthIn(max = 384.dp).fillMaxWidth().aspectRatio(3f / 4.5f).shadow(24.dp, shape).clip(shape).background(c.bg).border(1.dp, c.border, shape).tap { }) {
+            Column(Modifier.backPreview(back).widthIn(max = 384.dp).fillMaxWidth().aspectRatio(3f / 4.5f).shadow(24.dp, shape).clip(shape).background(c.bg).border(1.dp, c.border, shape).tap { }) {
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     Canvas(Modifier.fillMaxSize().alpha(0.9f)) {
                         val sx = size.width / 500f; val sy = size.height / 500f
