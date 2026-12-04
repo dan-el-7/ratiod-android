@@ -43,6 +43,8 @@ fun FullSheet(
     exitSpec: AnimationSpec<Float> = enterSpec,
     closeDistance: Float = 100f,
     elastic: Float = 0.8f,
+    /** Enter sliding in from the right (exit still drops down), as UpdateHistory does. */
+    enterFromRight: Boolean = false,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
@@ -98,9 +100,13 @@ fun FullSheet(
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val h = constraints.maxHeight.toFloat()
+        val w = constraints.maxWidth.toFloat()
         Box(
             modifier.fillMaxSize()
-                .graphicsLayer { translationY = progress.value * h + drag.value * density }
+                .graphicsLayer {
+                    if (enterFromRight && visible) { translationX = progress.value * w; translationY = drag.value * density }
+                    else translationY = progress.value * h + drag.value * density
+                }
                 .background(background)
                 .blockTouches()
                 .nestedScroll(connection)

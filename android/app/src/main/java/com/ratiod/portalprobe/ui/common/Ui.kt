@@ -174,9 +174,10 @@ fun Modifier.entrance(
 /** `animate-spin`: one turn per [periodMs]. Returns the angle in degrees. */
 @Composable
 fun rememberSpin(periodMs: Int = 1000, running: Boolean = true): State<Float> {
+    // only compose the infinite transition while spinning: an idle one still ticks every frame
+    if (!running) return remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val t = rememberInfiniteTransition(label = "spin")
-    val a = t.animateFloat(0f, 360f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "spin")
-    return if (running) a else remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    return t.animateFloat(0f, 360f, infiniteRepeatable(tween(periodMs, easing = LinearEasing)), label = "spin")
 }
 
 /** Tailwind `animate-pulse`: opacity 1 → .5 → 1 over 2s, cubic-bezier(.4,0,.6,1). */

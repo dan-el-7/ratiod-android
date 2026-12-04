@@ -171,6 +171,8 @@ private fun SettingsContent(onBack: () -> Unit) {
     var showDrops by remember { mutableStateOf(false) }
     var showFeedback by remember { mutableStateOf(false) }
     var showUpdate by remember { mutableStateOf(false) }
+    var showCourses by remember { mutableStateOf(false) }
+    var showWhatsNew by remember { mutableStateOf(false) }
 
     fun enableNotifs() {
         Notifications.setPreference(true)
@@ -228,13 +230,13 @@ private fun SettingsContent(onBack: () -> Unit) {
             Section("Dashboard") {
                 SettingItem(Lucide.Bell, "Notifications", toggle = true, active = notifEnabled, onClick = ::toggleNotifs)
                 SettingItem(Lucide.Palette, "Select Theme", value = getThemeDisplayName(theme)) { showThemes = true }
-                SettingItem(Lucide.BookOpen, "Course Details") { /* CourseDetailsPage: ported with the shared modals */ }
+                SettingItem(Lucide.BookOpen, "Course Details") { showCourses = true }
                 SettingItem(Lucide.Cloud, "Sync Data", value = if (updating) "Syncing..." else null) { AppState.refreshAsync() }
                 SettingItem(Lucide.Clock, "History Log") { AppState.isUpdateHistoryOpen.value = true }
             }
             Section("Discover") {
                 SettingItem(Lucide.Megaphone, "Dev Drops") { showDrops = true }
-                SettingItem(Lucide.PartyPopper, "What's New") { /* WhatsNew: ported with the shared modals */ }
+                SettingItem(Lucide.PartyPopper, "What's New") { showWhatsNew = true }
                 SettingItem(Lucide.Download, "Check for Updates") { showUpdate = true }
                 SettingItem(Lucide.MessageSquare, "Feedback") { showFeedback = true }
                 SettingItem(Lucide.Lock, "Privacy") { showPrivacy = true }
@@ -275,6 +277,8 @@ private fun SettingsContent(onBack: () -> Unit) {
     SubPanel(showDrops, "Dev Drops", "from the devs", border = true, onClose = { showDrops = false }) { DevDrops() }
     SubPanel(showFeedback, "Feedback", onClose = { showFeedback = false }) { Feedback(name) { showFeedback = false } }
     PrivacyProtocol(showPrivacy) { showPrivacy = false }
+    CourseDetailsPage(showCourses) { showCourses = false }
+    WhatsNew(showWhatsNew) { showWhatsNew = false }
     UpdateModal(showUpdate, onClose = { showUpdate = false })
 }
 

@@ -131,6 +131,8 @@ private fun AppLayout() {
             if (ui == UiStyle.Brutalist) MinimalShell(tab, { tab = it }, swipeDisabled) // brutalist shell lands with its screens
             else MinimalShell(tab, { tab = it }, swipeDisabled)
             com.ratiod.portalprobe.ui.shared.SettingsPage(settingsOpen) { settingsOpen = false }
+            val historyOpen by com.ratiod.portalprobe.data.AppState.isUpdateHistoryOpen.collectAsState()
+            com.ratiod.portalprobe.ui.shared.UpdateHistory(historyOpen) { com.ratiod.portalprobe.data.AppState.isUpdateHistoryOpen.value = false }
             // The launch check found (and usually staged) an update: offer it once.
             val prompt by com.ratiod.portalprobe.data.AppUpdater.prompt.collectAsState()
             com.ratiod.portalprobe.ui.shared.UpdateModal(prompt != null, { com.ratiod.portalprobe.data.AppUpdater.dismissPrompt() }, prompt)
