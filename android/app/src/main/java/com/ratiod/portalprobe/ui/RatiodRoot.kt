@@ -135,7 +135,7 @@ private fun AppLayout() {
         val appHaze = rememberHazeState()
         Box(Modifier.fillMaxSize().background(R8.colors.bg).israelTaps()) {
             Box(Modifier.fillMaxSize().hazeSource(appHaze)) {
-                if (ui == UiStyle.Brutalist) MinimalShell(tab, { tab = it }, swipeDisabled) // brutalist shell lands with its screens
+                if (ui == UiStyle.Brutalist) com.ratiod.portalprobe.ui.brutal.BrutalistShell(tab, { tab = it }, swipeDisabled)
                 else MinimalShell(tab, { tab = it }, swipeDisabled)
             }
             com.ratiod.portalprobe.ui.shared.FeedbackPopup(appHaze)
@@ -160,7 +160,7 @@ private fun AppLayout() {
  * remounts or replays.
  */
 @Composable
-private fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> Unit) {
+internal fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> Unit) {
     val progress = remember { Animatable(0f) }
     val leave = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
