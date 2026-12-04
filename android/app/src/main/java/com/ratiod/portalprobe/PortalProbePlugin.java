@@ -3,12 +3,10 @@ package com.ratiod.portalprobe;
 import android.util.Base64;
 import android.util.Log;
 
-import com.getcapacitor.JSArray;
-import com.getcapacitor.JSObject;
-import com.getcapacitor.Plugin;
-import com.getcapacitor.PluginCall;
-import com.getcapacitor.annotation.CapacitorPlugin;
-import com.getcapacitor.PluginMethod;
+import com.ratiod.portalprobe.compat.JSArray;
+import com.ratiod.portalprobe.compat.JSObject;
+import com.ratiod.portalprobe.compat.Plugin;
+import com.ratiod.portalprobe.compat.PluginCall;
 import com.ratiod.core.NativeCore;
 
 import org.json.JSONObject;
@@ -34,7 +32,6 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
-@CapacitorPlugin(name = "PortalProbe")
 public class PortalProbePlugin extends Plugin {
     private static final String TAG = "PortalProbe";
 
@@ -56,36 +53,18 @@ public class PortalProbePlugin extends Plugin {
         NativeCoreManager.getInstance().init(getContext());
     }
 
-    @PluginMethod
     public void isNativeReady(PluginCall call) {
         JSObject ret = new JSObject();
         ret.put("ready", NativeCoreManager.getInstance().isReady());
         call.resolve(ret);
     }
 
-    @PluginMethod
     public void isNativeAvailable(PluginCall call) {
         JSObject ret = new JSObject();
         ret.put("available", NativeCore.isAvailable());
         call.resolve(ret);
     }
 
-    /**
-     * Called by the web app on every route change so the Android shell can
-     * drive the predictive back gesture (any page -> /dashboard, and the
-     * system back-to-home animation on /dashboard itself). Also carries the
-     * resolved --theme-bg color so the gesture backdrop matches the theme.
-     */
-    @PluginMethod
-    public void setRoute(PluginCall call) {
-        String path = call.getString("path", "/");
-        String bg = call.getString("bg", null);
-        MainActivity.notifyRouteChanged(path, bg);
-        call.resolve();
-    }
-
-
-    @PluginMethod
     public void nativeInvoke(PluginCall call) {
         JSObject req = call.getObject("request");
         String requestJson;
@@ -146,7 +125,6 @@ public class PortalProbePlugin extends Plugin {
                 .build();
     }
 
-    @PluginMethod
     public void checkReachability(PluginCall call) {
         new Thread(() -> {
             long start = System.currentTimeMillis();
@@ -176,7 +154,6 @@ public class PortalProbePlugin extends Plugin {
         }).start();
     }
 
-    @PluginMethod
     public void loadCaptcha(PluginCall call) {
         new Thread(() -> {
             try {
@@ -285,7 +262,6 @@ public class PortalProbePlugin extends Plugin {
         }).start();
     }
 
-    @PluginMethod
     public void login(PluginCall call) {
         new Thread(() -> {
             try {
@@ -746,7 +722,6 @@ public class PortalProbePlugin extends Plugin {
         return marks;
     }
 
-    @PluginMethod
     public void getAttendance(PluginCall call) {
         new Thread(() -> {
             try {
@@ -804,7 +779,6 @@ public class PortalProbePlugin extends Plugin {
         }).start();
     }
 
-    @PluginMethod
     public void clearSession(PluginCall call) {
         initHttpClient();
         NativeCoreManager.getInstance().destroy();
@@ -813,7 +787,6 @@ public class PortalProbePlugin extends Plugin {
         call.resolve(ret);
     }
 
-    @PluginMethod
     public void getSessionState(PluginCall call) {
         JSObject ret = new JSObject();
         List<Cookie> cookies = inMemoryCookieJar.get("sp.srmist.edu.in");
@@ -1196,7 +1169,6 @@ public class PortalProbePlugin extends Plugin {
         return data;
     }
 
-    @PluginMethod
     public void loginAcademia(PluginCall call) {
         new Thread(() -> {
             try {
@@ -1316,7 +1288,6 @@ public class PortalProbePlugin extends Plugin {
         }).start();
     }
 
-    @PluginMethod
     public void getAcademiaAttendance(PluginCall call) {
         new Thread(() -> {
             try {
