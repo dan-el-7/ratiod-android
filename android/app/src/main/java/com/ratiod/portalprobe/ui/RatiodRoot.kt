@@ -1,6 +1,5 @@
 package com.ratiod.portalprobe.ui
 
-import androidx.activity.compose.PredictiveBackHandler
 import com.ratiod.portalprobe.ui.common.LocalSkipEntrance
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
@@ -159,20 +158,17 @@ private fun TabHost(tab: Tab, go: (Tab) -> Unit, content: @Composable (Tab) -> U
     val bg = R8.colors.bg
 
     LaunchedEffect(tab) { progress.snapTo(0f); leave.snapTo(0f) }
-    PredictiveBackHandler(enabled = tab != Tab.Home) { events ->
-        try {
-            events.collect { e ->
-                edgeLeft = e.swipeEdge == androidx.activity.BackEventCompat.EDGE_LEFT
-                progress.snapTo(e.progress)
-            }
-            Haptics.light()
-            // ColorOS sends no mid-swipe progress (just a few 0.0 events): play the preview on release
+    com.ratiod.portalprobe.ui.common.SystemBackHandler(
+        tab != Tab.Home,
+        onStart = { e -> edgeLeft = e.swipeEdge == androidx.activity.BackEventCompat.EDGE_LEFT },
+        onProgress = { e -> scope.launch { progress.snapTo(e.progress) } },
+        onCancel = { scope.launch { progress.animateTo(0f, tween(200)) } },
+    ) {
+        Haptics.light()
+        scope.launch {
             if (progress.value < 0.05f) progress.animateTo(1f, tween(220, easing = EaseOut))
             leave.animateTo(1f, tween(160, easing = EaseOut))
             go(Tab.Home)
-        } catch (e: CancellationException) {
-            scope.launch { progress.animateTo(0f, tween(200)) }
-            throw e
         }
     }
 

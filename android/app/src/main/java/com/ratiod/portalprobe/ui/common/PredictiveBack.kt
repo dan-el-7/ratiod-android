@@ -1,7 +1,13 @@
 package com.ratiod.portalprobe.ui.common
 
 import androidx.activity.BackEventCompat
-import androidx.activity.compose.PredictiveBackHandler
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.animation.core.EaseOut
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
 /** Live state of a system back gesture over an overlay: 0 = idle, 1 = fully dragged. */
 class BackPreview internal constructor() {
@@ -24,6 +29,42 @@ class BackPreview internal constructor() {
     val progress: Float get() = anim.value
     var edgeLeft by mutableStateOf(true)
         internal set
+}
+
+/**
+ * A plain OnBackPressedCallback on the activity's dispatcher, like the old Capacitor shell.
+ * Compose's PredictiveBackHandler (NavigationEvent-backed in activity 1.13) only ever saw
+ * the first couple of 0.0 events on ColorOS, so the preview never moved; this callback gets
+ * the full handleOnBackProgressed stream. Callbacks added later win, so overlays composed
+ * above a page take back first.
+ */
+@Composable
+fun SystemBackHandler(
+    enabled: Boolean,
+    onStart: (BackEventCompat) -> Unit = {},
+    onProgress: (BackEventCompat) -> Unit = {},
+    onCancel: () -> Unit = {},
+    onBack: () -> Unit,
+) {
+    val start by rememberUpdatedState(onStart)
+    val prog by rememberUpdatedState(onProgress)
+    val cancel by rememberUpdatedState(onCancel)
+    val back by rememberUpdatedState(onBack)
+    val cb = remember {
+        object : OnBackPressedCallback(enabled) {
+            override fun handleOnBackStarted(backEvent: BackEventCompat) = start(backEvent)
+            override fun handleOnBackProgressed(backEvent: BackEventCompat) = prog(backEvent)
+            override fun handleOnBackCancelled() = cancel()
+            override fun handleOnBackPressed() = back()
+        }
+    }
+    SideEffect { cb.isEnabled = enabled }
+    val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(dispatcher, owner) {
+        dispatcher?.addCallback(owner, cb)
+        onDispose { cb.remove() }
+    }
 }
 
 /**
@@ -36,19 +77,17 @@ fun rememberPredictiveBack(enabled: Boolean, onBack: () -> Unit): BackPreview {
     val s = remember { BackPreview() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(enabled) { if (enabled) s.anim.snapTo(0f) }
-    PredictiveBackHandler(enabled) { events ->
-        try {
-            events.collect { e ->
-                s.edgeLeft = e.swipeEdge == BackEventCompat.EDGE_LEFT
-                s.anim.snapTo(e.progress)
-            }
-            Haptics.light()
-            // Some OEM gesture stacks (ColorOS) report no progress mid-swipe: play the preview on release.
-            if (s.anim.value < 0.05f) s.anim.animateTo(1f, tween(200, easing = androidx.compose.animation.core.EaseOut))
+    SystemBackHandler(
+        enabled,
+        onStart = { e -> s.edgeLeft = e.swipeEdge == BackEventCompat.EDGE_LEFT },
+        onProgress = { e -> scope.launch { s.anim.snapTo(e.progress) } },
+        onCancel = { scope.launch { s.anim.animateTo(0f, tween(200)) } },
+    ) {
+        Haptics.light()
+        scope.launch {
+            // a tap of the back button (or a stack that sends no progress) still gets the preview
+            if (s.anim.value < 0.05f) s.anim.animateTo(1f, tween(200, easing = EaseOut))
             onBack()
-        } catch (e: CancellationException) {
-            scope.launch { s.anim.animateTo(0f, tween(200)) }
-            throw e
         }
     }
     return s
