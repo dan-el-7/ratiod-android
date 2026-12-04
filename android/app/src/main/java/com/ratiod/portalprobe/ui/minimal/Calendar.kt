@@ -60,6 +60,7 @@ import com.ratiod.portalprobe.ui.LocalBottomChrome
 import com.ratiod.portalprobe.ui.common.Bezier
 import com.ratiod.portalprobe.ui.common.Haptics
 import com.ratiod.portalprobe.ui.common.entrance
+import com.ratiod.portalprobe.ui.common.glass
 import com.ratiod.portalprobe.ui.common.pressTap
 import com.ratiod.portalprobe.ui.common.tap
 import com.ratiod.portalprobe.ui.icons.Lucide
@@ -267,8 +268,7 @@ private fun ScheduleCard(haze: HazeState, date: LocalDate, dayOrder: String, cla
     val dow = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
     val mon = date.month.getDisplayName(TextStyle.SHORT, Locale.US)
     Column(
-        Modifier.widthIn(max = 512.dp).fillMaxWidth().shadow(24.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f)).clip(shape)
-            .hazeBlur(HazeInput.Sources(haze), remember(c.bg) { HazeBlurStyle { blurRadius(24.dp); backgroundColor(c.bg) } }).border(1.dp, c.border, shape)
+        Modifier.widthIn(max = 512.dp).fillMaxWidth().glass(haze, shape, 24.dp)
             .tap {}.padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {

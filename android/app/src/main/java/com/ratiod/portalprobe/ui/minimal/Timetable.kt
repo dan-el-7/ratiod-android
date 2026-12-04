@@ -359,7 +359,7 @@ private fun ClassCard(item: ClassEntry, live: Boolean, cancelled: Boolean, modif
         }
         val gray = remember { ColorMatrix().apply { setToSaturation(0f) } }
         Box(
-            Modifier.weight(1f).let { if (live) it.scale(1.02f).shadow(6.dp, shape) else it.shadow(1.dp, shape) }
+            Modifier.weight(1f).let { if (live) it.scale(1.02f).shadow(6.dp, shape) else if (fill.alpha < 1f) it else it.shadow(1.dp, shape) }
                 .clip(shape).background(fill).border(1.5.dp, border, shape)
                 .graphicsLayer { if (cancelled) alpha = 0.6f }
                 .let { if (cancelled) it.grayscale(gray) else it },

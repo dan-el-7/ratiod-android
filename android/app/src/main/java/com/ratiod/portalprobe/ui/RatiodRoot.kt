@@ -358,7 +358,7 @@ private fun NavPill(active: Tab, go: (Tab) -> Unit, safeBottom: androidx.compose
             blurRadius(28.dp)
             backgroundColor(c.bg)
             noiseFactor(0.04f)
-            progressive(HazeProgressive.Brush(FeatheredPillBrush(PillFeather)))
+            progressive(HazeProgressive.Brush(com.ratiod.portalprobe.ui.common.FeatheredBrush(PillFeather)))
         }
     }
     Box(Modifier.padding(start = 20.dp, end = 20.dp, bottom = safeBottom + PillGap).then(dragMod).fillMaxWidth()) {
@@ -369,7 +369,7 @@ private fun NavPill(active: Tab, go: (Tab) -> Unit, safeBottom: androidx.compose
         val cell = maxWidth / Tab.entries.size
         val x by androidx.compose.animation.core.animateDpAsState(cell * Tab.entries.indexOf(active),
             com.ratiod.portalprobe.ui.common.framerSpring(30f, 400f), label = "pill")
-        Box(Modifier.padding(start = x).size(cell, 44.dp).clip(shape).background(c.text10))
+        Box(Modifier.offset(x = x).size(cell, 44.dp).clip(shape).background(c.text10))
         Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
             Tab.entries.forEach { t ->
                 val isActive = t == active
@@ -399,27 +399,6 @@ private fun Modifier.outset(by: androidx.compose.ui.unit.Dp) = this.layout { m, 
 private fun Modifier.pillShadow(shape: androidx.compose.ui.graphics.Shape) =
     this.shadow(10.dp, shape, ambientColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.08f), spotColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.08f))
 
-private class FeatheredPillBrush(private val feather: androidx.compose.ui.unit.Dp) : androidx.compose.ui.graphics.ShaderBrush() {
-    private var cached: Pair<androidx.compose.ui.geometry.Size, android.graphics.Shader>? = null
-    override fun createShader(size: androidx.compose.ui.geometry.Size): android.graphics.Shader {
-        cached?.let { if (it.first == size) return it.second }
-        val w = size.width.toInt().coerceAtLeast(1); val h = size.height.toInt().coerceAtLeast(1)
-        val e = feather.value * android.content.res.Resources.getSystem().displayMetrics.density
-        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ALPHA_8)
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            maskFilter = android.graphics.BlurMaskFilter(e * 0.8f, android.graphics.BlurMaskFilter.Blur.NORMAL)
-        }
-        val r = (h - 2 * e) / 2f
-        val cv = android.graphics.Canvas(bmp)
-        val rect = android.graphics.RectF(e, e, w - e, h - e)
-        cv.drawRoundRect(rect, r, r, paint) // 0 at the pill's rim, full intensity ~2e inside
-        val sh = android.graphics.BitmapShader(bmp, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
-        cached = size to sh
-        return sh
-    }
-    override fun equals(other: Any?) = other is FeatheredPillBrush && other.feather == feather
-    override fun hashCode() = feather.hashCode()
-}
 
 
 @Composable
