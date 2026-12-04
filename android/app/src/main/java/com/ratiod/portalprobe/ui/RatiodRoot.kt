@@ -188,6 +188,7 @@ private fun MinimalShell(tab: Tab, go: (Tab) -> Unit, swipeDisabled: Boolean) {
     val c = R8.colors
     val nav = LocalAppNav.current
     var alertsOpen by rememberSaveable { mutableStateOf(false) }
+    var overlayOpen by remember { mutableStateOf(false) }
     val data by AppState.userData.collectAsState()
     val haze = rememberHazeState()
     // the pill is on every tab; the user can flick it away and bring it back
@@ -243,19 +244,22 @@ private fun MinimalShell(tab: Tab, go: (Tab) -> Unit, swipeDisabled: Boolean) {
         val d = LocalDensity.current
         val top = with(d) { WindowInsets.statusBars.union(WindowInsets.displayCutout).getTop(this).toDp() }
         val bottom = with(d) { WindowInsets.navigationBars.getBottom(this).toDp() }
-        val navVisible = !alertsOpen && !pillHidden
+        val covered = alertsOpen || overlayOpen
+        val navVisible = !covered && !pillHidden
         val chrome = when {
             navVisible -> bottom + PillGap + PillHeight
-            !alertsOpen -> bottom + HandleZone
+            !covered -> bottom + HandleZone
             else -> maxOf(8.dp, bottom)
         }
-        CompositionLocalProvider(LocalBottomChrome provides chrome) {
+        CompositionLocalProvider(LocalBottomChrome provides chrome, LocalOverlayOpen provides { open -> overlayOpen = open; nav.setSwipeDisabled(open) }) {
             Box(Modifier.fillMaxSize().hazeSource(haze).nestedScroll(revealOnScrollUp).padding(top = maxOf(16.dp, top))) {
                 TabHost(tab, go) { t ->
                     when (t) {
                         Tab.Home -> MinimalDashboard(data, nav.openSettings, { id -> Tab.of(id)?.let(go) }, alertsOpen) {
                             alertsOpen = it; nav.setSwipeDisabled(it)
                         }
+                        Tab.Attendance -> com.ratiod.portalprobe.ui.minimal.MinimalAttendance(data)
+                        Tab.Marks -> com.ratiod.portalprobe.ui.minimal.MinimalMarks(data)
                         else -> PlaceholderScreen(t.id)
                     }
                 }
@@ -271,7 +275,7 @@ private fun MinimalShell(tab: Tab, go: (Tab) -> Unit, swipeDisabled: Boolean) {
 
         // grab handle left behind when the pill is hidden: tap or swipe it up to restore
         AnimatedVisibility(
-            pillHidden && !alertsOpen,
+            pillHidden && !covered,
             Modifier.align(Alignment.BottomCenter),
             enter = fadeIn(tween(300, 250)),
             exit = fadeOut(tween(150)),
@@ -302,6 +306,9 @@ private fun PillHandle(safeBottom: androidx.compose.ui.unit.Dp, onShow: () -> Un
 
 /** Space the bottom chrome (system nav bar + floating pill) covers; scroll content pads by it. */
 val LocalBottomChrome = androidx.compose.runtime.compositionLocalOf { 0.dp }
+
+/** A tab reports a full-screen overlay (sheet) so the shell hides the pill and stops tab swipes. */
+val LocalOverlayOpen = androidx.compose.runtime.staticCompositionLocalOf<(Boolean) -> Unit> { {} }
 private val PillHeight = 56.dp
 private val PillGap = 12.dp
 
