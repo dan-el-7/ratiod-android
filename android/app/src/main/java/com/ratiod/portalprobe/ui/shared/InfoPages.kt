@@ -142,7 +142,7 @@ private fun CourseCard(course: JsonObject, modifier: Modifier) {
                 Txt(course["raw_type"].str ?: course["type"].str ?: "", 9f, c.muted, weight = FontWeight.Bold, tracking = 0.1f, leading = 1f, case = Case.Upper, softWrap = false)
             }
         }
-        Txt((course["name"].str ?: "").lowercase(), 24f, c.text, Modifier.weight(1f, fill = false), weight = FontWeight.Black, role = FontRole.Heading,
+        Txt((course["name"].str ?: "").lowercase(), 24f, c.text, Modifier.weight(1f, fill = false).padding(bottom = 12.dp), weight = FontWeight.Black, role = FontRole.Heading,
             tracking = -0.05f, leading = 1.05f, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Box(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().padding(top = 32.dp), verticalAlignment = Alignment.CenterVertically) {
