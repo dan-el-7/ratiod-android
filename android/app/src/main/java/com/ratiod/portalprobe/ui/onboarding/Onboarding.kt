@@ -52,6 +52,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -347,7 +348,7 @@ private fun ColumnScope.LogoSlide(s: Slide, ready: Boolean) {
 /** letterVariants: y 15, scale .9 -> spring(damping 15, stiffness 250); stagger 0.05 after 0.1 */
 @Composable
 private fun SpringLetters(text: String, color: Color) {
-    Row {
+    Row(Modifier.fitWidth()) {
         text.forEachIndexed { i, ch ->
             val p = remember { Animatable(0f) }
             LaunchedEffect(Unit) { delay(100L + 50L * i); p.animateTo(1f, framerSpring(15f, 250f)) }
@@ -368,10 +369,9 @@ private fun ColumnScope.ContentSlide(s: Slide, interacted: Boolean, onInteract: 
         Column(Modifier.weight(1f).margin(horizontal = (-32).dp)) { ThemeSelector(onDone) }
         return
     }
-    val tight = s.kind == Kind.Diff || s.kind == Kind.Devs
     Column(
-        Modifier.weight(1f).let { if (tight) it else it.verticalScroll(rememberScrollState()) }.padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(if (tight) 16.dp else 24.dp),
+        Modifier.weight(1f).fadeEdges(24.dp).verticalScroll(rememberScrollState()).padding(vertical = 12.dp).padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (s.kind == Kind.Diff || s.kind == Kind.Devs) 16.dp else 24.dp),
     ) {
         when (s.kind) {
             Kind.Diff -> Item(0) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { AlertCardPreview(onInteract) } }
@@ -438,18 +438,18 @@ private fun SlideTitle(kind: Kind) {
             LaunchedEffect(Unit) { p.animateTo(1f, framerSpring(20f, 300f)) }
             Column(Modifier.graphicsLayer { alpha = p.value.coerceIn(0f, 1f); translationY = (1f - p.value) * 20.dp.toPx(); val sc = 0.9f + 0.1f * p.value; scaleX = sc; scaleY = sc; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }) {
                 Txt("built", 32f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 1f, case = Case.Upper)
-                Txt("different", 64f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f, case = Case.Upper, softWrap = false)
+                Txt("different", 64f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f, case = Case.Upper, softWrap = false, modifier = Modifier.fitWidth())
             }
         }
         Kind.Speed -> Column {
             Txt("feel the", 19.2f, cur, Modifier.padding(bottom = 4.dp).alpha(0.4f), FontWeight.Black, FontRole.Heading, tracking = 0.2f, case = Case.Upper)
-            Txt("speeeeeed", 88f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f, case = Case.Upper, softWrap = false)
+            Txt("speeeeeed", 88f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f, case = Case.Upper, softWrap = false, modifier = Modifier.fitWidth())
         }
         Kind.Privacy -> Column {
             Txt("lowkenuinely", 32f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 1f, case = Case.Upper)
-            Txt("private", 80f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f, case = Case.Upper, softWrap = false)
+            Txt("private", 80f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f, case = Case.Upper, softWrap = false, modifier = Modifier.fitWidth())
         }
-        Kind.Devs -> Txt("the devs", 64f, cur, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.85f, case = Case.Upper, softWrap = false)
+        Kind.Devs -> Txt("the devs", 64f, cur, Modifier.fitWidth(), weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.85f, case = Case.Upper, softWrap = false)
         else -> {}
     }
 }
@@ -461,21 +461,26 @@ private fun BoxScope.BottomControls(step: Int, shown: Boolean, waiting: Boolean,
     val s = SLIDES[step]
     val cur by animateColorAsState(s.text, tween(300), label = "cur")
     val bg by animateColorAsState(s.bg, tween(300), label = "bg")
-    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().safePadding(bottom = 32.dp, gap = 16.dp).padding(horizontal = 32.dp).height(48.dp)) {
-        AnimatedVisibility(shown && step != 0, Modifier.align(Alignment.CenterStart), enter = fadeIn(), exit = fadeOut()) {
-            Txt("ratio'd", 24f, cur, role = FontRole.Urbanosta, tracking = -0.05f, case = Case.Lower)
-        }
-        AnimatedVisibility(shown, Modifier.align(Alignment.CenterStart).dotsPosition(), enter = fadeIn() + slideInVertically { it / 3 }, exit = fadeOut() + slideOutVertically { it / 3 }) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                SLIDES.indices.forEach { i ->
-                    val w by animateDpAsState(if (i == step) 40.dp else 8.dp, tween(300), label = "dot")
-                    Box(Modifier.tap { onDot(i) }.padding(vertical = 8.dp)) {
-                        Box(Modifier.width(w).height(6.dp).clip(CircleShape).background(cur.copy(alpha = if (i == step) 1f else 0.2f)))
+    Row(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().safePadding(bottom = 32.dp, gap = 16.dp).padding(horizontal = 32.dp).height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // The wordmark keeps its space on the logo slide so the dots never jump or slide under it.
+        val markAlpha by animateFloatAsState(if (shown && step != 0) 1f else 0f, tween(300), label = "mark")
+        Txt("ratio'd", 24f, cur, Modifier.alpha(markAlpha), role = FontRole.Urbanosta, tracking = -0.05f, case = Case.Lower, softWrap = false)
+        Box(Modifier.weight(1f).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            RiseIn(shown) {
+                Row(Modifier.fitWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SLIDES.indices.forEach { i ->
+                        val w by animateDpAsState(if (i == step) 40.dp else 8.dp, tween(300), label = "dot")
+                        Box(Modifier.tap { onDot(i) }.padding(vertical = 8.dp)) {
+                            Box(Modifier.width(w).height(6.dp).clip(CircleShape).background(cur.copy(alpha = if (i == step) 1f else 0.2f)))
+                        }
                     }
                 }
             }
         }
-        AnimatedVisibility(shown, Modifier.align(Alignment.CenterEnd), enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
+        AnimatedVisibility(shown, enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
             Box(
                 Modifier.size(48.dp).shadow(10.dp, CircleShape).clip(CircleShape).background(cur).border(2.dp, bg.copy(alpha = 0.1f), CircleShape)
                     .alpha(if (waiting) 0.5f else 1f).pressTap(0.9f, enabled = !waiting, onClick = onNext),
@@ -491,14 +496,30 @@ private fun BoxScope.BottomControls(step: Int, shown: Boolean, waiting: Boolean,
     }
 }
 
-/** `left-[45%] -translate-x-1/2` relative to the full-width bar (which is inset by px-8). */
-private fun Modifier.dotsPosition() = this.layout { m, c ->
-    val p = m.measure(c.copy(minWidth = 0))
-    layout(c.maxWidth, p.height) {
-        val outer = c.maxWidth + 64.dp.roundToPx()
-        p.place((outer * 0.45f - 32.dp.toPx() - p.width / 2f).toInt(), 0)
+@Composable
+private fun RiseIn(visible: Boolean, content: @Composable () -> Unit) =
+    AnimatedVisibility(visible, enter = fadeIn() + slideInVertically { it / 3 }, exit = fadeOut() + slideOutVertically { it / 3 }) { content() }
+
+/** Shrinks (never grows) content that is wider than the space it gets, instead of clipping it. */
+private fun Modifier.fitWidth() = this.layout { m, c ->
+    val p = m.measure(c.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity))
+    val sc = if (c.hasBoundedWidth && p.width > c.maxWidth) c.maxWidth.toFloat() / p.width else 1f
+    layout((p.width * sc).toInt(), (p.height * sc).toInt()) {
+        p.placeWithLayer(0, 0) { scaleX = sc; scaleY = sc; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f) }
     }
 }
+
+/** Fades scrolled content out at the top and bottom edges instead of a hard cut. */
+private fun Modifier.fadeEdges(size: androidx.compose.ui.unit.Dp) = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val f = (size.toPx() / this.size.height).coerceIn(0f, 0.5f)
+        drawRect(
+            androidx.compose.ui.graphics.Brush.verticalGradient(0f to Color.Transparent, f to Color.Black, 1f - f to Color.Black, 1f to Color.Transparent),
+            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+        )
+    }
 
 @Composable
 private fun SpinnerRing(color: Color) = Canvas(Modifier.fillMaxSize()) {
@@ -789,7 +810,7 @@ private fun CommunityBlock() {
             Txt("join the community", 10f, cream, weight = FontWeight.Black, tracking = 0.2f, case = Case.Upper)
             Txt("for sum fun, bug reports, and feature suggestions. if something breaks, just shout in the group.", 12f, cur, Modifier.widthIn(max = 280.dp).alpha(0.8f), leading = 1.625f)
         }
-        Box(Modifier.fillMaxWidth().margin(top = (-32).dp), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxWidth().margin(top = (-8).dp), contentAlignment = Alignment.TopCenter) {
             CommunityPreview()
             val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "wa")
             val sc by pulse.animateFloat(1f, 1.05f, androidx.compose.animation.core.infiniteRepeatable(tween(1000, easing = com.ratiod.portalprobe.ui.common.EaseInOut), androidx.compose.animation.core.RepeatMode.Reverse), label = "wa")
