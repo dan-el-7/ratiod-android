@@ -185,7 +185,7 @@ fun MinimalTimetable(data: JsonObject?) {
     Box(Modifier.fillMaxSize().background(c.bg).onGloballyPositioned { viewportH = it.size.height.toFloat() }) {
         Column(
             Modifier.fillMaxSize().hazeSource(haze).verticalScroll(scroll)
-                .padding(start = 24.dp, end = 24.dp, top = 40.dp, bottom = chrome + 200.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 40.dp, bottom = chrome + 250.dp),
         ) {
             if (isHoliday) Row(
                 stagger().fillMaxWidth().padding(bottom = 24.dp).clip(RoundedCornerShape(16.dp)).background(c.statusBg(c.highlight))
@@ -227,10 +227,10 @@ fun MinimalTimetable(data: JsonObject?) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Txt("day overview", 10f, c.highlight, Modifier.padding(bottom = 4.dp).alpha(0.6f), weight = FontWeight.Bold, tracking = 0.2f, case = Case.Lower)
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Txt(overview.start, 24f, c.highlight, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f)
-                        Txt("to", 14f, c.highlight, Modifier.alpha(0.4f).padding(bottom = 4.dp), weight = FontWeight.Bold, role = FontRole.Heading)
-                        Txt(overview.end, 24f, c.highlight, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Txt(overview.start, 24f, c.highlight, Modifier.alignByBaseline(), weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f)
+                        Txt("to", 14f, c.highlight, Modifier.alignByBaseline().alpha(0.4f), weight = FontWeight.Bold, role = FontRole.Heading)
+                        Txt(overview.end, 24f, c.highlight, Modifier.alignByBaseline(), weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f)
                     }
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -274,21 +274,24 @@ fun MinimalTimetable(data: JsonObject?) {
             }
         }
 
-        // floating DO selector
+        PageWord("timetable", chrome, plainFade = true)
+
+        // floating DO selector — the web's bg-theme-accent/30, divider fill and text-theme-text/40 are
+        // undefined classes, so it is only the backdrop blur and shadow with white numbers
         val pillStyle = remember(c.bg) { HazeBlurStyle { blurRadius(24.dp); backgroundColor(c.bg) } }
         Row(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = chrome + 16.dp)
+            Modifier.align(Alignment.BottomCenter).padding(bottom = chrome + 83.dp)
                 .shadow(32.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.3f))
-                .clip(CircleShape).hazeBlur(HazeInput.Sources(haze), pillStyle).background(c.accent.copy(alpha = 0.3f))
+                .clip(CircleShape).hazeBlur(HazeInput.Sources(haze), pillStyle)
                 .padding(start = 6.dp, top = 6.dp, bottom = 6.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Txt("DO", 11f, c.accent, Modifier.padding(start = 12.dp, end = 4.dp), weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.1f)
-            Box(Modifier.padding(horizontal = 4.dp).width(1.5.dp).height(20.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.4f)))
+            Box(Modifier.padding(horizontal = 4.dp).width(1.5.dp).height(20.dp))
             (1..5).forEach { d ->
                 val on = activeDay == d
                 val bg by animateColorAsState(if (on) c.emphasis else Color.Transparent, tween(300), label = "do")
-                val fg by animateColorAsState(if (on) c.bg else c.text.copy(alpha = 0.4f), tween(300), label = "dofg")
+                val fg by animateColorAsState(if (on) c.bg else c.text, tween(300), label = "dofg")
                 val sc by animateFloatAsState(if (on) 1.05f else 1f, tween(300), label = "dosc")
                 Box(
                     Modifier.size(40.dp).scale(sc)
@@ -298,8 +301,6 @@ fun MinimalTimetable(data: JsonObject?) {
                 ) { Txt(d.toString(), 16f, fg, weight = FontWeight.Black, role = FontRole.Heading) }
             }
         }
-
-        PageWord("timetable", chrome)
     }
 
     CustomClassSheet(
@@ -338,7 +339,7 @@ private fun ClassCard(item: ClassEntry, live: Boolean, cancelled: Boolean, modif
     val shape = RoundedCornerShape(24.dp)
     val (fill, border) = when {
         live -> c.statusBoxBg(c.highlight) to c.statusBorder(c.highlight)
-        isLab -> Sky.copy(alpha = 0.05f) to Sky.copy(alpha = 0.2f)
+        isLab -> Color.Transparent to Sky.copy(alpha = 0.2f)
         else -> c.surface to c.border
     }
     val main = if (live) c.statusTextSafe else c.text
@@ -366,21 +367,21 @@ private fun ClassCard(item: ClassEntry, live: Boolean, cancelled: Boolean, modif
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Row(Modifier.fillMaxWidth().padding(end = 40.dp, bottom = 16.dp), verticalAlignment = Alignment.Top) {
                     Row(
-                        Modifier.clip(RoundedCornerShape(10.dp))
-                            .background(if (live) c.statusBg(c.highlight) else if (isLab) c.primary.copy(alpha = 0.1f) else c.bg.copy(alpha = 0.4f))
+                        Modifier.weight(1f, fill = false).clip(RoundedCornerShape(10.dp))
+                            .background(if (live) c.statusBg(c.highlight) else Color.Transparent)
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         LucideIcon(Lucide.Clock, sub, size = 12.dp)
-                        Txt(item.time, 12f, main, weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.1f, softWrap = false)
+                        Txt(item.time, 12f, main, weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.1f)
                     }
-                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    Row(Modifier.padding(start = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                         if (cancelled) Txt("cancelled", 9f, c.muted, Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, c.border, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 4.dp),
-                            weight = FontWeight.Bold, tracking = 0.1f, case = Case.Upper)
+                            weight = FontWeight.Bold, tracking = 0.1f, case = Case.Upper, softWrap = false)
                         if (isLab && !live) Txt("practical", 9f, Sky, Modifier.clip(RoundedCornerShape(6.dp)).background(Sky.copy(alpha = 0.1f)).padding(horizontal = 8.dp, vertical = 4.dp),
-                            weight = FontWeight.Bold, tracking = 0.25f, case = Case.Upper)
+                            weight = FontWeight.Bold, tracking = 0.25f, case = Case.Upper, softWrap = false)
                         if (live) Txt("live", 9f, c.highlight, Modifier.clip(RoundedCornerShape(6.dp)).background(c.statusBg(c.highlight)).padding(horizontal = 8.dp, vertical = 4.dp),
-                            weight = FontWeight.Bold, tracking = 0.25f, case = Case.Upper)
+                            weight = FontWeight.Bold, tracking = 0.25f, case = Case.Upper, softWrap = false)
                     }
                 }
                 Txt(item.code, 24f, main, Modifier.padding(bottom = 4.dp), weight = FontWeight.Black, role = FontRole.Heading, tracking = 0.1f, leading = 1f, case = Case.Upper, decoration = deco)
@@ -401,7 +402,7 @@ private fun ClassCard(item: ClassEntry, live: Boolean, cancelled: Boolean, modif
             Box(Modifier.align(Alignment.TopEnd).padding(12.dp).size(32.dp).clip(CircleShape).background(c.surface).pressTap(0.95f, onClick = onCancel),
                 contentAlignment = Alignment.Center) { LucideIcon(Lucide.X, c.muted, size = 16.dp, strokeWidth = 2.5f) }
             if (item.isCustom)
-                Box(Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 64.dp).size(32.dp).clip(CircleShape).background(c.secondary.copy(alpha = 0.1f))
+                Box(Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 64.dp).size(32.dp).clip(CircleShape)
                     .pressTap(0.95f, onClick = onDeleteCustom), contentAlignment = Alignment.Center) {
                     LucideIcon(Lucide.X, c.secondary, size = 16.dp, strokeWidth = 2.5f)
                 }

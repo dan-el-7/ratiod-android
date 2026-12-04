@@ -310,13 +310,12 @@ internal fun SectionLabel(text: String, color: Color, rule: Color) {
     }
 }
 
-/** Button with a solid "shadow" block 6dp below it (the web's translate-y-1.5 layer). */
+/** Bordered button. The web also stacks a `bg-theme-text` block under it, but that class is undefined, so it never shows. */
 @Composable
 internal fun RaisedCard(fill: Color, onClick: (() -> Unit)?, content: @Composable () -> Unit) {
     val c = R8.colors
     val shape = RoundedCornerShape(24.dp)
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.matchParentSize().offset(y = 6.dp).clip(shape).background(c.text))
         Box(
             Modifier.fillMaxWidth().clip(shape).background(fill).border(1.5.dp, c.text, shape)
                 .let { if (onClick != null) it.pressTap(0.98f, onClick = onClick) else it }.padding(16.dp),

@@ -92,7 +92,7 @@ object Lucide {
     ))
     val Clock = LucideIconData("Clock", listOf(
         "M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z",
-        "M12L6L12L12L16L14"
+        "M12 6 L12 12 L16 14"
     ))
     val Cloud = LucideIconData("Cloud", listOf(
         "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"
@@ -109,7 +109,7 @@ object Lucide {
     ))
     val Download = LucideIconData("Download", listOf(
         "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
-        "M7L10L12L15L17L10",
+        "M7 10 L12 15 L17 10",
         "M12 15L12 3"
     ))
     val ExternalLink = LucideIconData("ExternalLink", listOf(
@@ -175,7 +175,7 @@ object Lucide {
     ))
     val LogOut = LucideIconData("LogOut", listOf(
         "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4",
-        "M16L17L21L12L16L7",
+        "M16 17 L21 12 L16 7",
         "M21 12L9 12"
     ))
     val MapPin = LucideIconData("MapPin", listOf(
@@ -250,7 +250,7 @@ object Lucide {
     ))
     val Share = LucideIconData("Share", listOf(
         "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8",
-        "M16L6L12L2L8L6",
+        "M16 6 L12 2 L8 6",
         "M12 2L12 15"
     ))
     val Share2 = LucideIconData("Share2", listOf(
@@ -284,7 +284,7 @@ object Lucide {
         "M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z"
     ))
     val Terminal = LucideIconData("Terminal", listOf(
-        "M4L17L10L11L4L5",
+        "M4 17 L10 11 L4 5",
         "M12 19L20 19"
     ))
     val Trash2 = LucideIconData("Trash2", listOf(

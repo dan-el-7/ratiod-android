@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,6 +70,12 @@ import com.ratiod.portalprobe.ui.theme.Case
 import com.ratiod.portalprobe.ui.theme.FontRole
 import com.ratiod.portalprobe.ui.theme.R8
 import com.ratiod.portalprobe.ui.theme.Txt
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.hazeBlur
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.serialization.json.JsonObject
 import java.time.LocalDate
 import java.time.YearMonth
@@ -127,9 +134,10 @@ fun MinimalCalendar(data: JsonObject?, onOpenTimetable: () -> Unit) {
     val fg by animateColorAsState(headerFg, tween(500), label = "hfg")
     val border by animateColorAsState(headerBorder, tween(500), label = "hbd")
 
+    val haze = rememberHazeState()
     Box(Modifier.fillMaxSize().background(c.bg)) {
         Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+            Modifier.fillMaxSize().hazeSource(haze).verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, top = 32.dp, bottom = chrome + 100.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
@@ -169,7 +177,7 @@ fun MinimalCalendar(data: JsonObject?, onOpenTimetable: () -> Unit) {
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MonthButton(Lucide.ChevronLeft, c.card, c.text, 20) { resetTap(); Haptics.light(); viewMonth = viewMonth.minusMonths(1) }
-                        MonthButton(Lucide.Target, c.text, c.bg, 18) { resetTap(); Haptics.light(); viewMonth = YearMonth.now(); selected = today() }
+                        MonthButton(Lucide.Target, Color.Transparent, c.bg, 18) { resetTap(); Haptics.light(); viewMonth = YearMonth.now(); selected = today() }
                         MonthButton(Lucide.ChevronRight, c.card, c.text, 20) { resetTap(); Haptics.light(); viewMonth = viewMonth.plusMonths(1) }
                     }
                 }
@@ -199,7 +207,7 @@ fun MinimalCalendar(data: JsonObject?, onOpenTimetable: () -> Unit) {
             enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 6 } + scaleIn(tween(220), 0.98f),
             exit = fadeOut(tween(220)) + slideOutVertically(tween(220)) { it / 6 } + scaleOut(tween(220), 0.98f),
         ) {
-            ScheduleCard(selected, current?.order?.takeIf { it.isNotEmpty() } ?: "-", scheduleItems, { showCard = false }) { showCard = false; onOpenTimetable() }
+            ScheduleCard(haze, selected, current?.order?.takeIf { it.isNotEmpty() } ?: "-", scheduleItems, { showCard = false }) { showCard = false; onOpenTimetable() }
         }
     }
 }
@@ -211,39 +219,35 @@ private fun MonthButton(icon: com.ratiod.portalprobe.ui.icons.LucideIconData, bg
     }
 }
 
+/**
+ * What CalendarDay actually renders on the web: the `/20`, `/40`, `/60` colour classes are
+ * undefined, the non-today branches replace the 1.5px border class with a colour only (so no
+ * border), the glow shadow is a dynamic class Tailwind never generated, and framer's inline
+ * opacity/transform cancels `opacity-40` and `scale-105`.
+ */
 @Composable
 private fun CalendarDay(item: CalendarSlot, onClick: (LocalDate) -> Unit) {
     val c = R8.colors
     var bg = Color.Transparent
-    var border = Color.Transparent
-    var borderW = 1.5.dp
-    var dateColor = c.subtle
-    var orderColor = c.subtle
-    var dateWeight = FontWeight.Black
-    var glow: Color? = null
+    var border: Color? = null
+    var dateColor = c.text
+    var orderColor = c.text
     when {
         item.isSelected -> {
             bg = if (item.isDayExam) c.accent else if (item.isDayHoliday) c.secondary else c.highlight
-            glow = bg
             dateColor = c.bg
             orderColor = c.bg.copy(alpha = 0.7f)
         }
-        item.isDayExam -> { bg = c.accent.copy(alpha = 0.2f); border = c.accent.copy(alpha = 0.4f); dateColor = c.accent; orderColor = c.accent.copy(alpha = 0.6f) }
-        item.isToday -> { border = c.highlight; borderW = 2.dp; dateColor = c.text; orderColor = c.muted }
-        item.isDayHoliday -> { bg = c.secondary.copy(alpha = 0.2f); border = c.secondary.copy(alpha = 0.4f); dateColor = c.secondary; orderColor = c.secondary.copy(alpha = 0.6f); dateWeight = FontWeight.Black }
-        else -> {
-            dateColor = c.text; orderColor = c.muted
-            if (item.dayOrder != null) { bg = c.surface; border = c.border }
-        }
+        item.isDayExam -> dateColor = c.accent
+        item.isToday -> { border = c.highlight; orderColor = c.muted }
+        item.isDayHoliday -> dateColor = c.secondary
+        else -> { orderColor = c.muted; if (item.dayOrder != null) bg = c.surface }
     }
-    val faded = item.isPast && !item.isSelected && !item.isToday
     val shape = RoundedCornerShape(14.dp)
     val animBg by animateColorAsState(bg, tween(150), label = "dbg")
     Box(
-        Modifier.fillMaxSize().scale(if (item.isSelected) 1.05f else 1f)
-            .let { m -> glow?.let { m.shadow(14.dp, shape, ambientColor = it, spotColor = it) } ?: m }
-            .clip(shape).background(animBg).border(borderW, border, shape).alpha(if (faded) 0.4f else 1f)
-            .pressTap(0.9f) { item.date?.let(onClick) },
+        Modifier.fillMaxSize().pressTap(0.9f) { item.date?.let(onClick) }
+            .clip(shape).background(animBg).let { m -> border?.let { m.border(2.dp, it, shape) } ?: m },
     ) {
         Box(Modifier.align(Alignment.TopStart).padding(6.dp)) {
             when {
@@ -251,19 +255,20 @@ private fun CalendarDay(item: CalendarSlot, onClick: (LocalDate) -> Unit) {
                 item.isDayHoliday -> Box(Modifier.size(6.dp).clip(CircleShape).background(if (item.isSelected) c.bg else HolidayDot))
             }
         }
-        Txt(item.day.toString(), 20f, dateColor, Modifier.align(Alignment.Center).padding(top = 10.dp), weight = dateWeight, role = FontRole.Heading, softWrap = false)
+        Txt(item.day.toString(), 20f, dateColor, Modifier.align(Alignment.Center).padding(top = 10.dp), weight = FontWeight.Black, role = FontRole.Heading, softWrap = false)
     }
 }
 
 /** shared/CalendarScheduleCard.tsx (minimalist variant) */
 @Composable
-private fun ScheduleCard(date: LocalDate, dayOrder: String, classes: List<CalendarScheduleItem>, onClose: () -> Unit, onOpenTimetable: () -> Unit) {
+private fun ScheduleCard(haze: HazeState, date: LocalDate, dayOrder: String, classes: List<CalendarScheduleItem>, onClose: () -> Unit, onOpenTimetable: () -> Unit) {
     val c = R8.colors
     val shape = RoundedCornerShape(24.dp)
     val dow = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US)
     val mon = date.month.getDisplayName(TextStyle.SHORT, Locale.US)
     Column(
-        Modifier.widthIn(max = 512.dp).fillMaxWidth().shadow(24.dp, shape).clip(shape).background(c.bg.copy(alpha = 0.95f)).border(1.dp, c.border, shape)
+        Modifier.widthIn(max = 512.dp).fillMaxWidth().shadow(24.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = Color.Black.copy(alpha = 0.25f)).clip(shape)
+            .hazeBlur(HazeInput.Sources(haze), remember(c.bg) { HazeBlurStyle { blurRadius(24.dp); backgroundColor(c.bg) } }).border(1.dp, c.border, shape)
             .tap {}.padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.Top) {
@@ -275,8 +280,9 @@ private fun ScheduleCard(date: LocalDate, dayOrder: String, classes: List<Calend
         }
         Column(Modifier.heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.3f).dp).verticalScroll(rememberScrollState())) {
             classes.forEach { item ->
-                Box(Modifier.fillMaxWidth().background(c.border).padding(top = 1.dp)) {
-                    Row(Modifier.fillMaxWidth().background(c.bg).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Txt(item.time, 11f, c.muted, Modifier.width(88.dp).padding(top = 2.dp), weight = FontWeight.Black)
                         Column(Modifier.weight(1f)) {
                             Txt(item.name, 14f, c.text, Modifier.alpha(if (item.cancelled) 0.6f else 1f), weight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,

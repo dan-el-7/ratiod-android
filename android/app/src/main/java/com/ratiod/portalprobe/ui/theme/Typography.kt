@@ -2,6 +2,7 @@ package com.ratiod.portalprobe.ui.theme
 
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
@@ -85,7 +86,8 @@ fun Txt(
     val style = rememberTxtStyle(size, color, weight, role, tracking, leading, leadingPx, italic, align, decoration, control, inlineStyle)
     val theme = LocalRatiodTheme.current
     val shown = applyCase(text, case)
-    BasicText(shown, modifier.cssLineBox(style, maxLines, softWrap), style, maxLines = maxLines, overflow = overflow, softWrap = softWrap)
+    val lines = remember { IntArray(1) }
+    BasicText(shown, modifier.cssLineBox(style, maxLines, softWrap, lines), style, onTextLayout = { lines[0] = it.lineCount }, maxLines = maxLines, overflow = overflow, softWrap = softWrap)
 }
 
 @Composable
@@ -106,7 +108,8 @@ fun Txt(
     softWrap: Boolean = true,
 ) {
     val style = rememberTxtStyle(size, color, weight, role, tracking, leading, leadingPx, italic, align, null, false, false)
-    BasicText(text, modifier.cssLineBox(style, maxLines, softWrap), style, maxLines = maxLines, overflow = overflow, softWrap = softWrap)
+    val lines = remember { IntArray(1) }
+    BasicText(text, modifier.cssLineBox(style, maxLines, softWrap, lines), style, onTextLayout = { lines[0] = it.lineCount }, maxLines = maxLines, overflow = overflow, softWrap = softWrap)
 }
 
 /**
@@ -115,12 +118,17 @@ fun Txt(
  * height. Give it the CSS line box instead: report exactly line-height and centre
  * the glyphs in it (CSS half-leading). Multi-line text already honours lineHeight.
  */
-private fun Modifier.cssLineBox(style: TextStyle, maxLines: Int, softWrap: Boolean): Modifier {
-    if (maxLines != 1 && softWrap) return this
+private fun Modifier.cssLineBox(style: TextStyle, maxLines: Int, softWrap: Boolean, lines: IntArray): Modifier {
+    val alwaysSingle = maxLines == 1 || !softWrap
     val lh = style.lineHeight
     return this.layout { m, c ->
         val p = m.measure(c.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
         val target = lh.roundToPx().coerceAtLeast(0)
+        // wrapping text that laid out as one line takes the same boring path, but only the
+        // negative-leading case (line-height under the font's height) comes out wrong there
+        if (!alwaysSingle && !(lines[0] == 1 && p.height > target)) {
+            return@layout layout(p.width, p.height.coerceIn(c.minHeight, c.maxHeight)) { p.place(0, 0) }
+        }
         val h = target.coerceIn(c.minHeight, c.maxHeight)
         layout(p.width, h) { p.place(0, (h - p.height) / 2) }
     }

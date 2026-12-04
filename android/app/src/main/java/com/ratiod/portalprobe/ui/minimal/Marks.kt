@@ -259,11 +259,12 @@ private fun Modifier.fitWidthRow() = this.layout { m, cs ->
 
 /** The page's name spelled across the bottom, over a fade into the background. */
 @Composable
-internal fun BoxScope.PageWord(word: String, chrome: Dp) {
+internal fun BoxScope.PageWord(word: String, chrome: Dp, plainFade: Boolean = false) {
     val c = R8.colors
     Row(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-            .background(Brush.verticalGradient(0f to Color.Transparent, 0.4f to c.bg.copy(alpha = 0.8f), 1f to c.bg))
+            .background(if (plainFade) Brush.verticalGradient(0f to Color.Transparent, 1f to c.bg)
+                else Brush.verticalGradient(0f to Color.Transparent, 0.4f to c.bg.copy(alpha = 0.8f), 1f to c.bg))
             .padding(start = 24.dp, end = 24.dp, top = 96.dp, bottom = chrome + 8.dp)
             .entrance(20, yFrom = -20f, yDurationMs = 500, opacityDurationMs = 500, opacityEasing = Bezier, scaleFrom = 0.98f, scaleDurationMs = 500),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom,
@@ -338,7 +339,7 @@ private fun AssessmentBox(a: com.ratiod.portalprobe.logic.Assessment?) {
     val c = R8.colors
     val shape = RoundedCornerShape(12.dp)
     if (a == null) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(shape).background(c.surface.copy(alpha = c.surface.alpha * 0.5f))
+        Box(Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(shape) // bg-theme-surface/50 is undefined in the web CSS
             .dashedBorder(1.5.dp, c.border, 12.dp, 5.dp, 4.dp).padding(8.dp), contentAlignment = Alignment.Center) {
             Txt("tba", 10f, c.faint, weight = FontWeight.Bold, tracking = 0.1f, case = Case.Upper)
         }
@@ -500,7 +501,7 @@ private fun SubjectChip(s: MarkSubject, active: Boolean, ignored: Boolean, onSel
         }
         Row(
             Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(6.dp))
-                .background(if (ignored) c.text.copy(alpha = 0.05f) else c.highlight.copy(alpha = 0.1f))
+                // bg-theme-text/5 and bg-theme-highlight/10 are undefined in the web CSS: no fill
                 .tap { Haptics.light(); onToggle() }.padding(horizontal = if (ignored) 8.dp else 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
