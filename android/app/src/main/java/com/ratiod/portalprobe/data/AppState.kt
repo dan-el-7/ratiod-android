@@ -118,7 +118,11 @@ object AppState {
                 if (seed?.trim()?.lowercase() == oldName.lowercase()) { Storage.remove("ratio_profile_seed"); seed = null }
             }
             userData.value = parsed
-            if (!hasRefreshed) { hasRefreshed = true; scope.launch { refreshData(parsed) } }
+            if (!hasRefreshed) {
+                hasRefreshed = true
+                // Launch sync, then the throttled GitHub release check.
+                scope.launch { runCatching { refreshData(parsed) }; AppUpdater.autoCheck() }
+            }
         }
         if (seed != null) profileSeed.value = seed
         else parsed["profile"]["name"].strOrNull?.let { profileSeed.value = it; Storage.set("ratio_profile_seed", it) }

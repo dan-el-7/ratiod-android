@@ -130,6 +130,10 @@ private fun AppLayout() {
         Box(Modifier.fillMaxSize().background(R8.colors.bg)) {
             if (ui == UiStyle.Brutalist) MinimalShell(tab, { tab = it }, swipeDisabled) // brutalist shell lands with its screens
             else MinimalShell(tab, { tab = it }, swipeDisabled)
+            com.ratiod.portalprobe.ui.shared.SettingsPage(settingsOpen) { settingsOpen = false }
+            // The launch check found (and usually staged) an update: offer it once.
+            val prompt by com.ratiod.portalprobe.data.AppUpdater.prompt.collectAsState()
+            com.ratiod.portalprobe.ui.shared.UpdateModal(prompt != null, { com.ratiod.portalprobe.data.AppUpdater.dismissPrompt() }, prompt)
         }
     }
 }
