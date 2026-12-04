@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the staged update APK is ever shared (with the system installer). -->
+<!-- Shared via FileProvider: the staged update APK (to the system installer) and
+     the exported timetable image (to the share sheet). Nothing else. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="updates" path="updates/" />
+    <cache-path name="exports" path="exports/" />
 </paths>

@@ -204,11 +204,11 @@ fun MinimalTimetable(data: JsonObject?) {
                     Txt(label, 12f, labelColor, Modifier.padding(bottom = 12.dp), weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.3f, case = Case.Lower)
                     Txt(activeDay.toString().padStart(2, '0'), 120f, c.text, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f)
                 }
-                // download → TimetablePreviewModal (ported with the shared modals)
+                // download → TimetablePreviewModal
                 Box(Modifier.align(Alignment.TopEnd)) {
                     Box(Modifier.matchParentSize().offset(2.dp, 2.dp).clip(RoundedCornerShape(16.dp)).background(c.text))
                     Box(Modifier.clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.5.dp, c.border, RoundedCornerShape(16.dp))
-                        .pressTap(0.95f) { Haptics.selection() }.padding(12.dp)) {
+                        .pressTap(0.95f) { Haptics.selection(); com.ratiod.portalprobe.ui.shared.TimetableExport.open.value = true }.padding(12.dp)) {
                         LucideIcon(Lucide.Download, c.text, size = 20.dp, strokeWidth = 2.5f)
                     }
                 }

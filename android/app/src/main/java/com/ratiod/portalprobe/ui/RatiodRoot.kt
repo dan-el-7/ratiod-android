@@ -147,6 +147,7 @@ private fun AppLayout() {
             val prompt by com.ratiod.portalprobe.data.AppUpdater.prompt.collectAsState()
             com.ratiod.portalprobe.ui.shared.UpdateModal(prompt != null, { com.ratiod.portalprobe.data.AppUpdater.dismissPrompt() }, prompt)
             com.ratiod.portalprobe.ui.shared.AppOverlays(appHaze)
+            com.ratiod.portalprobe.ui.shared.TimetablePreviewModal(appHaze)
             com.ratiod.portalprobe.ui.shared.IsraelOverlays(appHaze) { settingsOpen = false; tab = Tab.Home }
         }
     }
