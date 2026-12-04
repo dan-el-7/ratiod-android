@@ -1,5 +1,6 @@
 package com.ratiod.portalprobe.ui
 
+import com.ratiod.portalprobe.ui.shared.israelTaps
 import com.ratiod.portalprobe.ui.common.LocalSkipEntrance
 import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
@@ -132,7 +133,7 @@ private fun AppLayout() {
     CompositionLocalProvider(LocalAppNav provides nav) {
         // one blur source over the whole app for the full-screen overlays' backdrop-blur
         val appHaze = rememberHazeState()
-        Box(Modifier.fillMaxSize().background(R8.colors.bg)) {
+        Box(Modifier.fillMaxSize().background(R8.colors.bg).israelTaps()) {
             Box(Modifier.fillMaxSize().hazeSource(appHaze)) {
                 if (ui == UiStyle.Brutalist) MinimalShell(tab, { tab = it }, swipeDisabled) // brutalist shell lands with its screens
                 else MinimalShell(tab, { tab = it }, swipeDisabled)
@@ -146,6 +147,7 @@ private fun AppLayout() {
             val prompt by com.ratiod.portalprobe.data.AppUpdater.prompt.collectAsState()
             com.ratiod.portalprobe.ui.shared.UpdateModal(prompt != null, { com.ratiod.portalprobe.data.AppUpdater.dismissPrompt() }, prompt)
             com.ratiod.portalprobe.ui.shared.AppOverlays(appHaze)
+            com.ratiod.portalprobe.ui.shared.IsraelOverlays(appHaze) { settingsOpen = false; tab = Tab.Home }
         }
     }
 }

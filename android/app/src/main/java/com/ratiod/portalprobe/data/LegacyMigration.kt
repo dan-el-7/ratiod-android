@@ -7,6 +7,7 @@ import android.os.Looper
 import android.util.Log
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
+import android.webkit.WebStorage
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -33,6 +34,35 @@ object LegacyMigration {
 
     fun needed(context: Context): Boolean =
         Storage.get(DONE_KEY) == null && File(context.applicationInfo.dataDir, "app_webview").isDirectory
+
+    /**
+     * Once migration has run, the old WebView's data (localStorage, IndexedDB with the
+     * old encryption key, cookies, caches) is dead weight. Must run before anything in
+     * this process creates a WebView, so call it first thing at launch.
+     */
+    fun cleanupIfDone(context: Context) {
+        if (Storage.get(DONE_KEY) == null) return
+        val data = context.applicationInfo.dataDir
+        val dirs = listOf(
+            File(data, "app_webview"),
+            File(data, "app_textures"),
+            File(context.cacheDir, "WebView"),
+            File(context.cacheDir, "org.chromium.android_webview"),
+        )
+        for (d in dirs) if (d.exists()) {
+            val ok = d.deleteRecursively()
+            Log.i(TAG, "removed legacy ${d.name}: $ok")
+        }
+    }
+
+    /** Clears the old origin's storage and cookies in-process (directories go next launch). */
+    private fun wipeWebData() {
+        try {
+            WebStorage.getInstance().deleteAllData()
+            CookieManager.getInstance().removeAllCookies(null)
+            CookieManager.getInstance().flush()
+        } catch (e: Throwable) { Log.w(TAG, "wipe failed", e) }
+    }
 
     private val DUMP_JS = """
         (async () => {
@@ -63,11 +93,15 @@ object LegacyMigration {
         val main = Handler(Looper.getMainLooper())
         var finished = false
         var web: WebView? = null
-        fun finish(imported: Boolean) {
+        fun finish(imported: Boolean, readOk: Boolean = false) {
             if (finished) return
             finished = true
             Storage.set(DONE_KEY, "1")
-            main.post { web?.destroy(); web = null }
+            main.post {
+                web?.destroy(); web = null
+                // only wipe once the dump was read and imported: secrets can't be decrypted afterwards
+                if (readOk) wipeWebData()
+            }
             done(imported)
         }
         main.postDelayed({ if (!finished) { Log.w(TAG, "timed out"); finish(false) } }, 5000)
@@ -93,7 +127,10 @@ object LegacyMigration {
                         if (finished) return@evaluateJavascript
                         if (r == null || r == "null") {
                             if (n < 40) main.postDelayed({ pollResult(view, n + 1) }, 100) else finish(false)
-                        } else finish(importDump(r))
+                        } else {
+                            val n = importDump(r)
+                            finish(imported = (n ?: 0) > 0, readOk = n != null)
+                        }
                     }
                 }
             }
@@ -104,7 +141,8 @@ object LegacyMigration {
         }
     }
 
-    private fun importDump(jsResult: String): Boolean = try {
+    /** Number of values imported, or null if the dump couldn't be read. */
+    private fun importDump(jsResult: String): Int? = try {
         // evaluateJavascript returns the string JSON-encoded once more
         val json = parseJsonOrNull((parseJsonOrNull(jsResult) as JsonPrimitive).content) as JsonObject
         val ls = json["ls"] as? JsonObject ?: JsonObject(emptyMap())
@@ -122,9 +160,9 @@ object LegacyMigration {
             Storage.set("ratio_session", "active"); count++
         }
         Log.i(TAG, "imported $count values (${secrets.size} secrets)")
-        count > 0
+        count
     } catch (e: Throwable) {
         Log.w(TAG, "import failed", e)
-        false
+        null
     }
 }

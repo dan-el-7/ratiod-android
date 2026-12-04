@@ -29,6 +29,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Existing installs: pull the Capacitor WebView's data across once, holding
         // the system splash until it's done (bounded by a 5s timeout inside).
+        com.ratiod.portalprobe.data.LegacyMigration.cleanupIfDone(this)
         if (com.ratiod.portalprobe.data.LegacyMigration.needed(this)) {
             var migrating = true
             splash.setKeepOnScreenCondition { migrating }
