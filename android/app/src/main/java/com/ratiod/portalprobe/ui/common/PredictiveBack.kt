@@ -3,7 +3,6 @@ package com.ratiod.portalprobe.ui.common
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.animation.core.EaseOut
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -84,11 +83,9 @@ fun rememberPredictiveBack(enabled: Boolean, onBack: () -> Unit): BackPreview {
         onCancel = { scope.launch { s.anim.animateTo(0f, tween(200)) } },
     ) {
         Haptics.light()
-        scope.launch {
-            // a tap of the back button (or a stack that sends no progress) still gets the preview
-            if (s.anim.value < 0.05f) s.anim.animateTo(1f, tween(200, easing = EaseOut))
-            onBack()
-        }
+        // With no progress (a back tap, or ColorOS, which only streams it to apps it allows)
+        // close straight away like Telegram does, rather than shrinking first and then exiting.
+        onBack()
     }
     return s
 }

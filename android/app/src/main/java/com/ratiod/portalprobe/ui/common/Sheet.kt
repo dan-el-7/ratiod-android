@@ -1,6 +1,5 @@
 package com.ratiod.portalprobe.ui.common
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.tween
