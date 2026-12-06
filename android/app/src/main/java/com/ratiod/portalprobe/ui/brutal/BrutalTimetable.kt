@@ -1,5 +1,6 @@
 package com.ratiod.portalprobe.ui.brutal
 
+import com.ratiod.portalprobe.ui.common.slideSelect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -186,7 +187,11 @@ fun BrutalTimetable(data: JsonObject?) {
                             SmallIconButton(Lucide.Download) { TimetableExport.open.value = true }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // tap a day, or press and slide across the days to flip through them
+                    Row(
+                        Modifier.fillMaxWidth().slideSelect(5, onTap = { Haptics.selection(); activeDay = it + 1 }, onSlide = { activeDay = it + 1 }),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         (1..5).forEach { n ->
                             val on = activeDay == n
                             val sc by animateFloatAsState(if (on) 1.05f else 1f, tween(150), label = "sc")
@@ -197,8 +202,7 @@ fun BrutalTimetable(data: JsonObject?) {
                                 Modifier.weight(1f).height(44.dp).scale(sc)
                                     .then(if (on) Modifier.shadow(10.dp, s) else Modifier)
                                     .clip(s).background(bg)
-                                    .then(if (on) Modifier else Modifier.border(1.dp, Color.Black.copy(alpha = 0.05f), s))
-                                    .tap { Haptics.selection(); activeDay = n },
+                                    .then(if (on) Modifier else Modifier.border(1.dp, Color.Black.copy(alpha = 0.05f), s)),
                                 contentAlignment = Alignment.Center,
                             ) { Txt(n.toString(), 18f, fg, weight = FontWeight.Bold, role = FontRole.Sans) }
                         }

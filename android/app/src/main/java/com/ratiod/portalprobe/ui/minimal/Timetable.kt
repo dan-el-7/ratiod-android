@@ -111,11 +111,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import kotlin.math.abs
+import com.ratiod.portalprobe.ui.common.slideSelect
 
 private val Sky = Color(0xFF0EA5E9)
 
@@ -296,33 +292,7 @@ fun MinimalTimetable(data: JsonObject?) {
             Box(Modifier.padding(horizontal = 4.dp).width(1.5.dp).height(20.dp))
             // tap a day, or press and slide across the days to flip through them
             Row(
-                Modifier.pointerInput(Unit) {
-                    fun at(x: Float) = (x / size.width * 5).toInt().coerceIn(0, 4) + 1
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        val slop = viewConfiguration.touchSlop
-                        var moved = androidx.compose.ui.geometry.Offset.Zero
-                        var sliding = false
-                        var over = at(down.position.x)
-                        while (true) {
-                            val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!ch.pressed) {
-                                if (!sliding && !ch.isConsumed) { Haptics.selection(); activeDayState = at(ch.position.x) }
-                                break
-                            }
-                            if (!sliding) {
-                                moved += ch.positionChange()
-                                if (abs(moved.y) > slop && abs(moved.y) > abs(moved.x)) break
-                                if (abs(moved.x) > slop) { sliding = true; Haptics.selection(); activeDayState = over }
-                            }
-                            if (sliding) {
-                                ch.consume()
-                                val d = at(ch.position.x)
-                                if (d != over) { over = d; Haptics.selection(); activeDayState = d }
-                            }
-                        }
-                    }
-                },
+                Modifier.slideSelect(5, onTap = { Haptics.selection(); activeDayState = it + 1 }, onSlide = { activeDayState = it + 1 }),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
             (1..5).forEach { d ->

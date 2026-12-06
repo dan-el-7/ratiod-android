@@ -1,5 +1,7 @@
 package com.ratiod.portalprobe.ui.brutal
 
+import com.ratiod.portalprobe.ui.common.slideSelect
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -170,16 +172,36 @@ private fun BottomNav(active: Tab, go: (Tab) -> Unit, safeBottom: androidx.compo
                 // justify-between over five 56px buttons
                 val gap = (maxWidth - 56.dp * 5) / 4
                 val idx = NavTabs.indexOfFirst { it.first == active }.coerceAtLeast(0)
-                val x by animateDpAsState((56.dp + gap) * idx, spring(dampingRatio = 35f / (2f * kotlin.math.sqrt(500f)), stiffness = 500f), label = "puck")
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val slot = with(density) { (56.dp + gap).toPx() }
+                val half = with(density) { 28.dp.toPx() }
+                val puckSpring = spring<Float>(dampingRatio = 35f / (2f * kotlin.math.sqrt(500f)), stiffness = 500f)
+                // the puck springs to the active tab, or follows the finger while sliding
+                val puck = remember { androidx.compose.animation.core.Animatable(slot * idx) }
+                var sliding by remember { mutableStateOf(false) }
+                val scope = androidx.compose.runtime.rememberCoroutineScope()
+                LaunchedEffect(idx, slot) { if (!sliding) puck.animateTo(slot * idx, puckSpring) }
                 Box(
-                    Modifier.offset(x = x).size(56.dp)
+                    Modifier.offset { androidx.compose.ui.unit.IntOffset(puck.value.toInt(), 0) }.size(56.dp)
                         .shadow(15.dp, CircleShape, ambientColor = Neon.copy(alpha = 0.2f), spotColor = Neon.copy(alpha = 0.2f))
                         .clip(CircleShape).background(Neon),
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+                // tap a tab, or press and slide across the bar to flip through them
+                Row(
+                    Modifier.fillMaxWidth().slideSelect(
+                        NavTabs.size,
+                        onTap = { go(NavTabs[it].first) },
+                        onSlide = { sliding = true; go(NavTabs[it].first) },
+                        onScrub = { x -> scope.launch { puck.snapTo((x - half).coerceIn(0f, slot * (NavTabs.size - 1))) } },
+                        onSlideEnd = { sliding = false; scope.launch { puck.animateTo(slot * it, puckSpring) } },
+                        onHover = { if (it == null && sliding) { sliding = false; scope.launch { puck.animateTo(slot * idx, puckSpring) } } },
+                        indexAt = { x, _ -> kotlin.math.round((x - half) / slot).toInt() },
+                    ),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+                ) {
                     NavTabs.forEach { (t, icon) ->
                         val on = t == active
-                        Box(Modifier.size(56.dp).clip(CircleShape).tap { go(t) }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
                             val tint by androidx.compose.animation.animateColorAsState(if (on) Ink else Color.White.copy(alpha = 0.4f), tween(300), label = "tint")
                             LucideIcon(icon, tint, size = 22.dp, strokeWidth = if (on) 2.5f else 2f)
                         }
