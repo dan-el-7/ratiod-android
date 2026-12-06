@@ -56,6 +56,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -259,10 +260,13 @@ private fun MinimalShell(tab: Tab, go: (Tab) -> Unit, swipeDisabled: Boolean) {
                     var vertical = false
                     var fired = false
                     while (true) {
-                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        // Final pass: children go first, so a drag one of them claims (the
+                        // day-order or nav pill slide, a sheet, a slider) doesn't also switch tabs
+                        val ev = awaitPointerEvent(PointerEventPass.Final)
                         val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                         if (!ch.pressed) break
                         if (vertical || fired) continue
+                        if (ch.isConsumed) { vertical = true; continue }
                         val dx = abs(ch.position.x - down.position.x) / density
                         val dy = abs(ch.position.y - down.position.y) / density
                         if (dy > dx && dy > 10) { vertical = true; continue }
@@ -405,15 +409,63 @@ private fun NavPill(active: Tab, go: (Tab) -> Unit, safeBottom: androidx.compose
         .hazeBlur(HazeInput.Sources(haze), style)
         .background(surface.copy(alpha = 0.72f)))
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp)) {
-        val cell = maxWidth / Tab.entries.size
-        val x by androidx.compose.animation.core.animateDpAsState(cell * Tab.entries.indexOf(active),
-            com.ratiod.portalprobe.ui.common.framerSpring(30f, 400f), label = "pill")
-        Box(Modifier.offset(x = x).size(cell, 44.dp).clip(shape).background(c.text10))
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            Tab.entries.forEach { t ->
-                val isActive = t == active
-                val col by androidx.compose.animation.animateColorAsState(if (isActive) c.text else c.subtle, tween(300), label = "nav")
-                Box(Modifier.weight(1f).fillMaxSize().clip(shape).tap { Haptics.light(); go(t) }, contentAlignment = Alignment.Center) {
+        val tabs = Tab.entries
+        val cell = maxWidth / tabs.size
+        val cellPx = with(LocalDensity.current) { cell.toPx() }
+        // The capsule: springs to the active tab, or follows the finger while scrubbing.
+        val cap = remember { Animatable(cellPx * tabs.indexOf(active)) }
+        var scrubbing by remember { mutableStateOf(false) }
+        var hover by remember { mutableStateOf<Tab?>(null) }
+        LaunchedEffect(active, cellPx) {
+            if (!scrubbing) cap.animateTo(cellPx * tabs.indexOf(active), com.ratiod.portalprobe.ui.common.framerSpring(30f, 400f))
+        }
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(cap.value.toInt(), 0) }.size(cell, 44.dp).clip(shape).background(c.text10))
+        Row(
+            Modifier.fillMaxWidth().height(44.dp).pointerInput(tabs.size) {
+                // Tap a tab, or press and slide across the pill to flip through them: the capsule
+                // follows the finger and each tab opens as the finger reaches it. A vertical drag
+                // is left to the pill's drag-to-hide.
+                fun at(x: Float) = tabs[(x / size.width * tabs.size).toInt().coerceIn(0, tabs.size - 1)]
+                fun follow(x: Float) = (x - cellPx / 2).coerceIn(0f, cellPx * (tabs.size - 1))
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val slop = viewConfiguration.touchSlop
+                    var moved = androidx.compose.ui.geometry.Offset.Zero
+                    var over = at(down.position.x)
+                    hover = over
+                    try {
+                        while (true) {
+                            val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!ch.pressed) {
+                                // scrubbing already opened the tab under the finger; settle the capsule on it
+                                if (scrubbing) scope.launch { cap.animateTo(cellPx * tabs.indexOf(over), com.ratiod.portalprobe.ui.common.framerSpring(30f, 400f)) }
+                                else if (!ch.isConsumed) { Haptics.light(); go(at(ch.position.x)) }
+                                break
+                            }
+                            if (!scrubbing) {
+                                moved += ch.positionChange()
+                                if (kotlin.math.abs(moved.y) > slop && kotlin.math.abs(moved.y) > kotlin.math.abs(moved.x)) break
+                                if (kotlin.math.abs(moved.x) > slop) scrubbing = true
+                            }
+                            if (scrubbing) {
+                                ch.consume()
+                                scope.launch { cap.snapTo(follow(ch.position.x)) }
+                                val t = at(ch.position.x)
+                                if (t != over) { over = t; hover = t; Haptics.selection(); go(t) }
+                            }
+                        }
+                    } finally {
+                        scrubbing = false
+                        hover = null
+                    }
+                }
+            },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEach { t ->
+                val lit = t == (hover ?: active)
+                val col by androidx.compose.animation.animateColorAsState(if (lit) c.text else c.subtle, tween(if (hover != null) 120 else 300), label = "nav")
+                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
                     Txt(t.label, 10f, col, weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.15f, case = Case.Upper, control = true)
                 }
             }

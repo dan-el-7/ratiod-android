@@ -86,10 +86,13 @@ fun BrutalistShell(tab: Tab, go: (Tab) -> Unit, swipeDisabled: Boolean) {
                     var vertical = false
                     var fired = false
                     while (true) {
-                        val ev = awaitPointerEvent(PointerEventPass.Initial)
+                        // Final pass: children go first, so a drag one of them claims (the
+                        // day-order or nav pill slide, a sheet, a slider) doesn't also switch tabs
+                        val ev = awaitPointerEvent(PointerEventPass.Final)
                         val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                         if (!ch.pressed) break
                         if (vertical || fired) continue
+                        if (ch.isConsumed) { vertical = true; continue }
                         val dx = abs(ch.position.x - down.position.x) / density
                         val dy = abs(ch.position.y - down.position.y) / density
                         if (dy > dx && dy > 10) { vertical = true; continue }

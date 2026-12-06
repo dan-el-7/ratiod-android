@@ -111,6 +111,11 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import kotlin.math.abs
 
 private val Sky = Color(0xFF0EA5E9)
 
@@ -204,8 +209,9 @@ fun MinimalTimetable(data: JsonObject?) {
                     Txt(label, 12f, labelColor, Modifier.padding(bottom = 12.dp), weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.3f, case = Case.Lower)
                     Txt(activeDay.toString().padStart(2, '0'), 120f, c.text, weight = FontWeight.Black, role = FontRole.Heading, tracking = -0.05f, leading = 0.8f)
                 }
-                // download → TimetablePreviewModal
-                Box(Modifier.align(Alignment.TopEnd)) {
+                // download → TimetablePreviewModal. Inset by its 2dp shadow: while the entrance
+                // fades, the layer clips to its bounds and would cut the shadow off on the right.
+                Box(Modifier.align(Alignment.TopEnd).padding(end = 2.dp)) {
                     Box(Modifier.matchParentSize().offset(2.dp, 2.dp).clip(RoundedCornerShape(16.dp)).background(c.text))
                     Box(Modifier.clip(RoundedCornerShape(16.dp)).background(c.surface).border(1.5.dp, c.border, RoundedCornerShape(16.dp))
                         .pressTap(0.95f) { Haptics.selection(); com.ratiod.portalprobe.ui.shared.TimetableExport.open.value = true }.padding(12.dp)) {
@@ -288,6 +294,37 @@ fun MinimalTimetable(data: JsonObject?) {
         ) {
             Txt("DO", 11f, c.accent, Modifier.padding(start = 12.dp, end = 4.dp), weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.1f)
             Box(Modifier.padding(horizontal = 4.dp).width(1.5.dp).height(20.dp))
+            // tap a day, or press and slide across the days to flip through them
+            Row(
+                Modifier.pointerInput(Unit) {
+                    fun at(x: Float) = (x / size.width * 5).toInt().coerceIn(0, 4) + 1
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        val slop = viewConfiguration.touchSlop
+                        var moved = androidx.compose.ui.geometry.Offset.Zero
+                        var sliding = false
+                        var over = at(down.position.x)
+                        while (true) {
+                            val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!ch.pressed) {
+                                if (!sliding && !ch.isConsumed) { Haptics.selection(); activeDayState = at(ch.position.x) }
+                                break
+                            }
+                            if (!sliding) {
+                                moved += ch.positionChange()
+                                if (abs(moved.y) > slop && abs(moved.y) > abs(moved.x)) break
+                                if (abs(moved.x) > slop) { sliding = true; Haptics.selection(); activeDayState = over }
+                            }
+                            if (sliding) {
+                                ch.consume()
+                                val d = at(ch.position.x)
+                                if (d != over) { over = d; Haptics.selection(); activeDayState = d }
+                            }
+                        }
+                    }
+                },
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
             (1..5).forEach { d ->
                 val on = activeDay == d
                 val bg by animateColorAsState(if (on) c.emphasis else Color.Transparent, tween(300), label = "do")
@@ -296,9 +333,10 @@ fun MinimalTimetable(data: JsonObject?) {
                 Box(
                     Modifier.size(40.dp).scale(sc)
                         .let { if (on) it.shadow(12.dp, CircleShape, ambientColor = c.text, spotColor = c.text) else it }
-                        .clip(CircleShape).background(bg).tap { Haptics.selection(); activeDayState = d },
+                        .clip(CircleShape).background(bg),
                     contentAlignment = Alignment.Center,
                 ) { Txt(d.toString(), 16f, fg, weight = FontWeight.Black, role = FontRole.Heading) }
+            }
             }
         }
     }
