@@ -59,6 +59,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.ratiod.portalprobe.ui.common.slideSelect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ratiod.portalprobe.data.AppState
 import com.ratiod.portalprobe.data.rememberStored
@@ -91,6 +93,15 @@ enum class Tab(val id: String, val label: String) {
     Timetable("timetable", "time"), Calendar("calendar", "cal");
 
     companion object { fun of(id: String) = entries.firstOrNull { it.id == id } ?: if (id == "dashboard") Home else null }
+}
+
+/** The minimalist nav pill's icon for each tab. */
+private val Tab.glyph get() = when (this) {
+    Tab.Marks -> com.ratiod.portalprobe.ui.common.NavGlyphs.Marks
+    Tab.Attendance -> com.ratiod.portalprobe.ui.common.NavGlyphs.Attendance
+    Tab.Home -> com.ratiod.portalprobe.ui.common.NavGlyphs.Home
+    Tab.Timetable -> com.ratiod.portalprobe.ui.common.NavGlyphs.Timetable
+    Tab.Calendar -> com.ratiod.portalprobe.ui.common.NavGlyphs.Calendar
 }
 
 /** AppLayoutContext: what screens need from the shell. */
@@ -440,8 +451,8 @@ private fun NavPill(active: Tab, go: (Tab) -> Unit, safeBottom: androidx.compose
             tabs.forEach { t ->
                 val lit = t == (hover ?: active)
                 val col by androidx.compose.animation.animateColorAsState(if (lit) c.text else c.subtle, tween(if (hover != null) 120 else 300), label = "nav")
-                Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Txt(t.label, 10f, col, weight = FontWeight.Bold, role = FontRole.Heading, tracking = 0.15f, case = Case.Upper, control = true)
+                Box(Modifier.weight(1f).fillMaxSize().semantics { contentDescription = t.id }, contentAlignment = Alignment.Center) {
+                    com.ratiod.portalprobe.ui.common.NavGlyphIcon(t.glyph, col, filled = lit)
                 }
             }
         }
